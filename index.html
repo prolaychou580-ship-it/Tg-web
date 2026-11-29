@@ -1,0 +1,4151 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telegram Web</title>
+    <style>
+        :root {
+            --bg-main: #0e1621;
+            --bg-sidebar: #17212b;
+            --bg-header: #17212b;
+            --bg-input: #242f3d;
+            --bg-hover: #202b36;
+            --bg-active: #2b5278;
+            --msg-out: #2b5278;
+            --msg-in: #182533;
+            --text-primary: #f5f5f5;
+            --text-secondary: #7f91a4;
+            --accent: #5288c1;
+            --accent-light: #64b5f6;
+            --owner-grad: linear-gradient(135deg, #f7971e, #ffd200);
+            --prem-grad: linear-gradient(135deg, #7b4397, #dc2430);
+            --online: #4dcd5e;
+            --border: #0b1118;
+            --danger: #e53935;
+            --success: #4dcd5e;
+        }
+
+        /* Premium Theme Overrides */
+        body.theme-gold { --msg-out: #6b4f1d; --bg-active: #7a5a21; --accent: #d49b27; --accent-light: #ffd54f; }
+        body.theme-purple { --msg-out: #4a2c6b; --bg-active: #57347d; --accent: #9b59b6; --accent-light: #ce93d8; }
+        body.theme-emerald { --msg-out: #1b5e43; --bg-active: #217050; --accent: #2ecc71; --accent-light: #81c784; }
+        body.theme-pink { --msg-out: #6e2647; --bg-active: #822d54; --accent: #ec407a; --accent-light: #f48fb1; }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 10px; }
+
+        @keyframes markAuraPulse {
+            0%, 100% { filter: drop-shadow(0 0 3px var(--mark-glow, rgba(56, 151, 240, 0.65))); }
+            50% { filter: drop-shadow(0 0 8px var(--mark-glow, rgba(100, 181, 246, 0.95))); }
+        }
+
+        @keyframes popMenuIn {
+            from { opacity: 0; transform: scale(0.92) translateY(4px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* Verified Checkmark Badges */
+        .mark-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 17px;
+            height: 17px;
+            margin-left: 5px;
+            flex-shrink: 0;
+            vertical-align: middle;
+        }
+
+        .mark-badge svg {
+            width: 17px;
+            height: 17px;
+            fill: var(--mark-color, #3897f0);
+            animation: markAuraPulse 2.4s ease-in-out infinite;
+        }
+
+        .mark-badge.mark-black svg {
+            fill: #11161d;
+            stroke: rgba(255, 255, 255, 0.7);
+            stroke-width: 1.2;
+            --mark-glow: rgba(180, 205, 240, 0.65);
+        }
+
+        .mark-badge.mark-blue { --mark-color: #3897f0; --mark-glow: rgba(56, 151, 240, 0.85); }
+        .mark-badge.mark-gold { --mark-color: #f5b014; --mark-glow: rgba(245, 176, 20, 0.85); }
+        .mark-badge.mark-red { --mark-color: #e53935; --mark-glow: rgba(229, 57, 53, 0.85); }
+        .mark-badge.mark-green { --mark-color: #2ecc71; --mark-glow: rgba(46, 204, 113, 0.85); }
+        .mark-badge.mark-purple { --mark-color: #9b59b6; --mark-glow: rgba(155, 89, 182, 0.85); }
+        .mark-badge.mark-cyan { --mark-color: #00bcd4; --mark-glow: rgba(0, 188, 212, 0.85); }
+        .mark-badge.mark-pink { --mark-color: #ec407a; --mark-glow: rgba(236, 64, 122, 0.85); }
+
+        .prem-star-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 5px;
+            font-size: 14px;
+            filter: drop-shadow(0 0 5px rgba(255, 213, 79, 0.8));
+            flex-shrink: 0;
+        }
+
+        .chat-item.active .mark-badge svg { fill: #ffffff; }
+        .chat-item.active .mark-badge.mark-black svg { fill: #11161d; stroke: #ffffff; }
+
+        .role-tag {
+            font-size: 10px;
+            padding: 1px 6px;
+            border-radius: 4px;
+            margin-left: 6px;
+            font-weight: 800;
+            text-transform: uppercase;
+            flex-shrink: 0;
+        }
+
+        .bot-tag { background: rgba(100, 181, 246, 0.18); color: var(--accent-light); }
+        .owner-tag { background: var(--owner-grad); color: #111111; }
+        .prem-tag { background: var(--prem-grad); color: #ffffff; }
+        .ch-tag { background: rgba(77, 205, 94, 0.18); color: #81c784; }
+        .gp-tag { background: rgba(186, 104, 200, 0.22); color: #ce93d8; }
+
+        .chat-item.active .bot-tag,
+        .chat-item.active .ch-tag,
+        .chat-item.active .gp-tag {
+            background: rgba(255, 255, 255, 0.22);
+            color: #ffffff;
+        }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(11, 17, 24, 0.92);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        .modal-card {
+            background: var(--bg-sidebar);
+            padding: 24px 22px;
+            border-radius: 18px;
+            width: 100%;
+            max-width: 460px;
+            text-align: center;
+            box-shadow: 0 14px 38px rgba(0,0,0,0.72);
+            border: 1px solid rgba(255,255,255,0.07);
+            position: relative;
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 14px;
+            right: 16px;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 20px;
+            cursor: pointer;
+            z-index: 5;
+        }
+
+        .modal-close:hover { color: white; }
+        .modal-card h2 { font-size: 21px; margin-bottom: 6px; font-weight: 600; }
+        .modal-card p { color: var(--text-secondary); font-size: 13px; margin-bottom: 14px; line-height: 1.45; }
+
+        .star-balance-box {
+            background: linear-gradient(135deg, rgba(255, 213, 79, 0.16), rgba(255, 143, 0, 0.1));
+            border: 1px solid rgba(255, 202, 40, 0.45);
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 14px;
+            color: #ffd54f;
+            font-size: 14px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .star-pack-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .star-pack-card {
+            background: var(--bg-main);
+            border: 1.5px solid rgba(255, 202, 40, 0.35);
+            border-radius: 14px;
+            padding: 14px 10px;
+            cursor: pointer;
+            transition: transform 0.12s, border-color 0.15s, background 0.15s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .star-pack-card:hover {
+            transform: translateY(-2px);
+            border-color: #ffd54f;
+            background: rgba(255, 213, 79, 0.12);
+        }
+
+        .star-pack-amount {
+            font-size: 16px;
+            font-weight: 800;
+            color: #ffd54f;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .star-pack-price {
+            font-size: 12.5px;
+            color: #81c784;
+            font-weight: 600;
+        }
+
+        .device-lock-banner {
+            background: rgba(255, 183, 77, 0.12);
+            border: 1px solid rgba(255, 183, 77, 0.35);
+            color: #ffd54f;
+            font-size: 12px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            margin-bottom: 14px;
+            line-height: 1.4;
+        }
+
+        .pf-picker-wrap {
+            position: relative;
+            width: 82px;
+            height: 82px;
+            margin: 0 auto 12px;
+            cursor: pointer;
+        }
+
+        .pf-preview {
+            width: 82px;
+            height: 82px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: bold;
+            color: white;
+            overflow: hidden;
+            border: 3px solid var(--bg-input);
+        }
+
+        .pf-preview img { width: 100%; height: 100%; object-fit: cover; }
+
+        .pf-camera-badge {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: 2px solid var(--bg-sidebar);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: white;
+        }
+
+        .photo-send-preview {
+            width: 100%;
+            max-height: 250px;
+            object-fit: contain;
+            border-radius: 12px;
+            background: var(--bg-main);
+            margin-bottom: 12px;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .id-pill {
+            display: inline-block;
+            background: var(--bg-input);
+            color: var(--accent-light);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-family: monospace;
+            margin-bottom: 14px;
+            cursor: pointer;
+        }
+
+        .input-group {
+            text-align: left;
+            margin-bottom: 11px;
+        }
+
+        .input-group label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--accent-light);
+            margin-bottom: 4px;
+            font-weight: 500;
+        }
+
+        .lock-tag { font-size: 10px; color: #ffb74d; }
+        .owner-only-tag { font-size: 10px; color: #ffd54f; font-weight: 700; }
+
+        .username-wrapper {
+            display: flex;
+            align-items: center;
+            background: var(--bg-main);
+            border: 1px solid var(--bg-input);
+            border-radius: 10px;
+            padding: 0 12px;
+        }
+
+        .username-wrapper:focus-within { border-color: var(--accent); }
+        .username-wrapper span { color: var(--text-secondary); font-weight: bold; font-size: 16px; }
+
+        .auth-input {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--bg-input);
+            background: var(--bg-main);
+            color: var(--text-primary);
+            font-size: 14px;
+            outline: none;
+        }
+
+        .auth-input:disabled { opacity: 0.55; cursor: not-allowed; }
+        .username-wrapper .auth-input { border: none; padding-left: 4px; }
+        .auth-input:focus { border-color: var(--accent); }
+
+        .boost-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .boost-btn {
+            background: var(--bg-main);
+            border: 1px solid rgba(255, 213, 79, 0.35);
+            color: #ffd54f;
+            border-radius: 9px;
+            padding: 7px 6px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .boost-btn:hover {
+            background: rgba(255, 213, 79, 0.18);
+        }
+
+        .link-btn-row { margin-top: 10px; display: flex; justify-content: center; }
+
+        .link-btn {
+            background: none;
+            border: none;
+            color: var(--accent-light);
+            font-size: 12.5px;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .link-btn:hover { color: #ffffff; }
+
+        .mark-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .theme-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .mark-choice {
+            background: var(--bg-main);
+            border: 1.5px solid var(--bg-input);
+            border-radius: 10px;
+            padding: 8px 4px;
+            font-size: 11px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: var(--text-primary);
+        }
+
+        .mark-choice.selected {
+            border-color: var(--accent-light);
+            background: rgba(100, 181, 246, 0.16);
+        }
+
+        .mark-choice.locked { opacity: 0.4; cursor: not-allowed; }
+
+        .theme-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.4);
+        }
+
+        .error-text { color: var(--danger); font-size: 12px; margin-bottom: 8px; min-height: 15px; line-height: 1.35; }
+        .info-text { color: var(--success); font-size: 12px; margin-bottom: 8px; line-height: 1.35; }
+
+        .btn-primary {
+            width: 100%;
+            padding: 11px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn-primary:hover { opacity: 0.92; }
+
+        .btn-secondary {
+            width: 100%;
+            padding: 9px;
+            background: transparent;
+            color: var(--danger);
+            border: 1px solid rgba(229, 57, 53, 0.35);
+            border-radius: 10px;
+            font-size: 12.5px;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        /* Left Drawer Menu */
+        #drawer-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1500;
+            display: none;
+        }
+
+        .drawer {
+            width: 290px;
+            height: 100%;
+            background: var(--bg-sidebar);
+            display: flex;
+            flex-direction: column;
+            animation: slideRight 0.2s ease;
+            overflow-y: auto;
+        }
+
+        @keyframes slideRight {
+            from { transform: translateX(-100%); }
+            to { transform: translateX(0); }
+        }
+
+        .drawer-header {
+            padding: 20px;
+            background: #233040;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+        }
+
+        .drawer-avatar {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: white;
+            overflow: hidden;
+        }
+
+        .drawer-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+        .drawer-name-row {
+            display: flex;
+            align-items: center;
+            font-size: 16px;
+            font-weight: 600;
+            flex-wrap: wrap;
+        }
+
+        .drawer-username { font-size: 13px; color: var(--accent-light); margin-top: 3px; }
+        .drawer-userid { font-size: 12px; color: var(--text-secondary); margin-top: 2px; font-family: monospace; }
+        .drawer-stars { font-size: 12.5px; color: #ffd54f; font-weight: 700; margin-top: 4px; }
+        .drawer-gmail { font-size: 11.5px; color: #81c784; margin-top: 2px; word-break: break-all; }
+        .drawer-bio { font-size: 12px; color: #b8c7d9; margin-top: 5px; font-style: italic; }
+
+        .drawer-item {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            cursor: pointer;
+            font-size: 14px;
+            color: var(--text-primary);
+        }
+
+        .drawer-item:hover { background: var(--bg-hover); }
+
+        /* Sidebar */
+        .sidebar {
+            width: 340px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .sidebar-top {
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .menu-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 22px;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 50%;
+        }
+
+        .menu-btn:hover { background: var(--bg-hover); color: white; }
+
+        .search-box { flex: 1; position: relative; }
+
+        .search-input {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid transparent;
+            padding: 9px 32px 9px 16px;
+            border-radius: 20px;
+            color: var(--text-primary);
+            font-size: 14px;
+            outline: none;
+        }
+
+        .search-input:focus { background: var(--bg-main); border-color: var(--accent); }
+
+        .clear-search {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: none;
+            font-size: 14px;
+        }
+
+        .list-section-title {
+            padding: 8px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: rgba(0,0,0,0.15);
+            text-transform: uppercase;
+        }
+
+        .chat-list { flex: 1; overflow-y: auto; }
+
+        .chat-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            cursor: pointer;
+            transition: background 0.12s;
+            position: relative;
+        }
+
+        .chat-item:hover { background: var(--bg-hover); }
+        .chat-item.active { background: var(--bg-active); }
+
+        .avatar-wrap { position: relative; flex-shrink: 0; }
+
+        .avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 18px;
+            color: white;
+            text-transform: uppercase;
+            overflow: hidden;
+        }
+
+        .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+        .online-dot {
+            width: 12px;
+            height: 12px;
+            background: var(--online);
+            border: 2px solid var(--bg-sidebar);
+            border-radius: 50%;
+            position: absolute;
+            bottom: 1px;
+            right: 1px;
+            display: none;
+        }
+
+        .chat-item.active .online-dot { border-color: var(--bg-active); }
+        .online-dot.show { display: block; }
+
+        .chat-meta { flex: 1; min-width: 0; }
+
+        .chat-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .chat-name-wrap { display: flex; align-items: center; min-width: 0; }
+
+        .chat-name {
+            font-weight: 600;
+            font-size: 15px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .chat-time {
+            font-size: 12px;
+            color: var(--text-secondary);
+            flex-shrink: 0;
+            margin-left: 6px;
+        }
+
+        .chat-item.active .chat-time { color: #d0e3f5; }
+
+        .chat-bottom-row { display: flex; justify-content: space-between; align-items: center; }
+
+        .chat-preview {
+            font-size: 14px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .chat-item.active .chat-preview { color: #d0e3f5; }
+        .username-tag { color: var(--accent-light); font-size: 12.5px; }
+
+        /* Main Chat Area */
+        .main-chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: #0e1621;
+            background-image:
+                radial-gradient(rgba(82, 136, 193, 0.08) 1px, transparent 1px),
+                radial-gradient(rgba(82, 136, 193, 0.05) 1px, #0e1621 1px);
+            background-size: 32px 32px;
+            background-position: 0 0, 16px 16px;
+            position: relative;
+        }
+
+        .empty-state {
+            margin: auto;
+            background: rgba(23, 33, 43, 0.88);
+            padding: 16px 24px;
+            border-radius: 20px;
+            font-size: 14px;
+            color: var(--text-primary);
+            text-align: center;
+            line-height: 1.65;
+        }
+
+        .chat-header {
+            height: 58px;
+            background: var(--bg-header);
+            padding: 0 14px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            z-index: 10;
+            gap: 8px;
+        }
+
+        .header-left { display: flex; align-items: center; gap: 10px; cursor: pointer; min-width: 0; flex: 1; }
+
+        .back-btn {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .header-title-row { display: flex; align-items: center; min-width: 0; }
+        .header-info { min-width: 0; }
+        .header-info h3 { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .header-status { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .header-status.online { color: var(--accent-light); }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .join-channel-btn {
+            background: var(--accent);
+            color: #ffffff;
+            border: none;
+            padding: 6px 13px;
+            border-radius: 16px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s, transform 0.1s;
+        }
+
+        .join-channel-btn:hover { background: var(--accent-light); color: #0e1621; }
+        .join-channel-btn.joined {
+            background: rgba(77, 205, 94, 0.16);
+            color: #81c784;
+            border: 1px solid rgba(77, 205, 94, 0.4);
+        }
+
+        .owner-action-btn {
+            background: rgba(255, 213, 79, 0.14);
+            color: #ffd54f;
+            border: 1px solid rgba(255, 213, 79, 0.4);
+            padding: 5px 9px;
+            border-radius: 14px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .owner-action-btn:hover { background: rgba(255, 213, 79, 0.28); }
+
+        .owner-del-btn {
+            background: rgba(229, 57, 53, 0.15);
+            color: #ef5350;
+            border: 1px solid rgba(229, 57, 53, 0.4);
+            padding: 5px 8px;
+            border-radius: 14px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .owner-del-btn:hover { background: rgba(229, 57, 53, 0.3); }
+
+        .pinned-bar {
+            background: rgba(23, 33, 43, 0.95);
+            border-bottom: 1px solid var(--border);
+            padding: 7px 18px;
+            font-size: 12.5px;
+            color: var(--accent-light);
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .messages-box {
+            flex: 1;
+            padding: 14px 18px;
+            overflow-y: auto;
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .msg-row {
+            display: flex;
+            flex-direction: column;
+            max-width: 78%;
+            position: relative;
+        }
+
+        .msg-row.out { align-self: flex-end; align-items: flex-end; }
+        .msg-row.in { align-self: flex-start; align-items: flex-start; }
+
+        .sender-label {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--accent-light);
+            margin-bottom: 3px;
+            padding-left: 4px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* Clean & Compact Telegram Bubble */
+        .bubble {
+            display: inline-block;
+            padding: 8px 12px;
+            border-radius: 14px;
+            font-size: 15px;
+            line-height: 1.42;
+            word-break: break-word;
+            overflow-wrap: break-word;
+            position: relative;
+            cursor: pointer;
+            transition: filter 0.12s, transform 0.1s;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.22);
+        }
+
+        .bubble:active {
+            transform: scale(0.985);
+            filter: brightness(1.08);
+        }
+
+        .msg-row.in .bubble { background: var(--msg-in); border-bottom-left-radius: 4px; }
+        .msg-row.out .bubble { background: var(--msg-out); border-bottom-right-radius: 4px; }
+
+        .msg-text-content {
+            white-space: pre-wrap;
+        }
+
+        .msg-photo-img {
+            display: block;
+            max-width: 100%;
+            max-height: 280px;
+            width: auto;
+            border-radius: 10px;
+            margin-bottom: 5px;
+            cursor: zoom-in;
+            object-fit: cover;
+        }
+
+        .bubble-meta {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            float: right;
+            margin-left: 10px;
+            margin-top: 4px;
+            font-size: 11px;
+            line-height: 1;
+            color: rgba(255,255,255,0.58);
+            vertical-align: bottom;
+        }
+
+        .ticks { color: #64b5f6; font-size: 11.5px; letter-spacing: -2px; }
+
+        /* Existing Reaction Chips */
+        .reactions-bar {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin-top: 5px;
+        }
+
+        .reaction-chip {
+            background: rgba(255, 255, 255, 0.09);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 14px;
+            padding: 3px 9px;
+            font-size: 12.5px;
+            color: #e3f2fd;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: background 0.15s, border-color 0.15s, transform 0.1s;
+        }
+
+        .reaction-chip:hover {
+            transform: scale(1.04);
+        }
+
+        .reaction-chip.my-reacted {
+            background: rgba(100, 181, 246, 0.25);
+            border-color: var(--accent-light);
+            color: #ffffff;
+        }
+
+        .reaction-chip.owner-boost:hover {
+            border-color: #ffd54f;
+            background: rgba(255, 213, 79, 0.18);
+        }
+
+        /* Telegram Premium Golden Star Reaction Pill */
+        .reaction-chip.star-reaction-chip {
+            background: linear-gradient(135deg, rgba(255, 213, 79, 0.28), rgba(255, 179, 0, 0.18));
+            border: 1px solid rgba(255, 202, 40, 0.6);
+            color: #ffca28;
+            font-weight: 700;
+            box-shadow: 0 2px 8px rgba(255, 179, 0, 0.2);
+        }
+
+        .reaction-chip.star-reaction-chip.my-reacted {
+            background: linear-gradient(135deg, #ffd54f, #ffb300);
+            border-color: #ffe082;
+            color: #2b1d00;
+            box-shadow: 0 2px 10px rgba(255, 193, 7, 0.45);
+        }
+
+        .star-pill-icon {
+            width: 15px;
+            height: 15px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .star-pill-icon svg {
+            width: 15px;
+            height: 15px;
+            filter: drop-shadow(0 1px 1px rgba(180, 110, 0, 0.45));
+        }
+
+        /* Floating Hold / Press Reaction & Pin Popup */
+        .msg-context-popover {
+            display: none;
+            align-items: center;
+            gap: 4px;
+            background: #1c2733;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+            border-radius: 22px;
+            padding: 4px 8px;
+            margin-top: 5px;
+            z-index: 30;
+            animation: popMenuIn 0.15s ease-out;
+        }
+
+        .msg-context-popover.open {
+            display: inline-flex;
+        }
+
+        .react-emoji-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 17px;
+            padding: 3px 5px;
+            border-radius: 50%;
+            transition: transform 0.12s, background 0.12s;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .react-emoji-btn:hover {
+            transform: scale(1.25);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .react-emoji-btn.active-emo {
+            background: rgba(100, 181, 246, 0.3);
+        }
+
+        .react-emoji-btn.star-btn.active-emo {
+            background: rgba(255, 213, 79, 0.35);
+            box-shadow: 0 0 8px rgba(255, 213, 79, 0.5);
+        }
+
+        .popover-divider {
+            width: 1px;
+            height: 16px;
+            background: rgba(255, 255, 255, 0.14);
+            margin: 0 3px;
+        }
+
+        .popover-pin-btn {
+            background: none;
+            border: none;
+            color: #90caf9;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 3px 6px;
+            border-radius: 10px;
+            white-space: nowrap;
+        }
+
+        .popover-pin-btn:hover {
+            background: rgba(100, 181, 246, 0.16);
+        }
+
+        /* Quick Command Chips */
+        .quick-commands {
+            background: var(--bg-header);
+            padding: 8px 16px 2px;
+            display: none;
+            gap: 8px;
+            overflow-x: auto;
+            border-top: 1px solid var(--border);
+        }
+
+        .cmd-chip {
+            background: var(--bg-input);
+            color: var(--accent-light);
+            border: 1px solid rgba(100, 181, 246, 0.25);
+            padding: 5px 12px;
+            border-radius: 16px;
+            font-size: 13px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s;
+        }
+
+        .cmd-chip:hover { background: var(--bg-active); color: white; }
+
+        /* Join / Read-Only Notice Bar */
+        .readonly-bar {
+            background: var(--bg-header);
+            padding: 11px 16px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            border-top: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 500;
+            text-align: center;
+            flex-wrap: wrap;
+        }
+
+        .bar-join-btn {
+            background: var(--accent);
+            color: #ffffff;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 14px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .bar-join-btn.joined {
+            background: rgba(77, 205, 94, 0.18);
+            color: #81c784;
+            border: 1px solid rgba(77, 205, 94, 0.45);
+        }
+
+        /* Composer */
+        .composer {
+            background: var(--bg-header);
+            padding: 10px 16px;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            border-top: 1px solid var(--border);
+        }
+
+        .attach-photo-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .attach-photo-btn:hover { background: var(--bg-hover); color: var(--accent-light); }
+
+        .composer input {
+            flex: 1;
+            background: var(--bg-input);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 20px;
+            color: var(--text-primary);
+            font-size: 15px;
+            padding: 9px 14px;
+            outline: none;
+            user-select: text;
+        }
+
+        .composer input:focus { border-color: var(--accent); background: var(--bg-main); }
+
+        .send-icon-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: none;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.15s, transform 0.12s;
+            flex-shrink: 0;
+        }
+
+        .send-icon-btn:hover { opacity: 0.92; transform: scale(1.03); }
+        .send-icon-btn svg { width: 20px; height: 20px; fill: currentColor; }
+
+        /* Photo Lightbox */
+        #photo-lightbox {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.94);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            padding: 20px;
+        }
+
+        #photo-lightbox img {
+            max-width: 95vw;
+            max-height: 90vh;
+            border-radius: 12px;
+            object-fit: contain;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar { width: 100%; }
+            .main-chat { display: none; width: 100%; }
+            body.chat-open .sidebar { display: none; }
+            body.chat-open .main-chat { display: flex; }
+            .back-btn { display: block; }
+            .msg-row { max-width: 84%; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Login / Register Screen -->
+    <div id="auth-screen" class="modal-overlay">
+        <div class="modal-card">
+            <div class="pf-picker-wrap" onclick="document.getElementById('reg-pf-input').click()" title="Profile ပုံရွေးရန် နှိပ်ပါ">
+                <div class="pf-preview" id="reg-pf-preview">📷</div>
+                <div class="pf-camera-badge">+</div>
+            </div>
+            <input type="file" id="reg-pf-input" accept="image/*" style="display:none" onchange="handleImagePick(event, 'reg')">
+
+            <h2>Telegram Web</h2>
+            <p>Account Name၊ Username နှင့် Password ထည့်သွင်းပါ</p>
+
+            <div id="device-lock-banner" class="device-lock-banner" style="display:none;"></div>
+
+            <div class="input-group">
+                <label>Account Name</label>
+                <input type="text" id="reg-name" class="auth-input" placeholder="သင့် Account နာမည်" maxlength="25">
+            </div>
+
+            <div class="input-group">
+                <label>Username</label>
+                <div class="username-wrapper">
+                    <span>@</span>
+                    <input type="text" id="reg-username" class="auth-input" placeholder="username" maxlength="20">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Password (Psw)</label>
+                <input type="password" id="reg-password" class="auth-input" placeholder="Password ထည့်ပါ (အနည်းဆုံး 4 လုံး)">
+            </div>
+
+            <div class="input-group">
+                <label>
+                    <span>Gmail (Recovery)</span>
+                    <span class="lock-tag">Account ပြန်ယူရန်</span>
+                </label>
+                <input type="email" id="reg-gmail" class="auth-input" placeholder="example@gmail.com">
+            </div>
+
+            <div class="error-text" id="auth-error"></div>
+            <button class="btn-primary" id="auth-submit-btn" onclick="registerOrLogin()">CONTINUE</button>
+
+            <div class="link-btn-row">
+                <button type="button" class="link-btn" onclick="openRecoveryModal()">Password မေ့နေလား? Gmail ဖြင့် ပြန်ယူရန်</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Buy Stars Modal -->
+    <div id="buy-stars-modal" class="modal-overlay" style="display:none;" onclick="closeBuyStarsModal()">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <button class="modal-close" onclick="closeBuyStarsModal()">✕</button>
+            <h2>⭐ Buy Telegram Stars</h2>
+            <p>Star များ ဝယ်ယူပြီး Post / Message များတွင် ⭐ Star Reaction ပေးနိုင်ပါသည်</p>
+
+            <div class="star-balance-box" id="buy-stars-balance">
+                ⭐ လက်ကျန် Star: 0
+            </div>
+
+            <div class="star-pack-grid">
+                <div class="star-pack-card" onclick="purchaseStarsPack(100, '$1.99')">
+                    <div class="star-pack-amount">⭐ 100</div>
+                    <div class="star-pack-price">$1.99</div>
+                </div>
+                <div class="star-pack-card" onclick="purchaseStarsPack(500, '$8.99')">
+                    <div class="star-pack-amount">⭐ 500</div>
+                    <div class="star-pack-price">$8.99</div>
+                </div>
+                <div class="star-pack-card" onclick="purchaseStarsPack(1000, '$16.99')">
+                    <div class="star-pack-amount">⭐ 1K Stars</div>
+                    <div class="star-pack-price">$16.99</div>
+                </div>
+                <div class="star-pack-card" onclick="purchaseStarsPack(10000, '$149.99')">
+                    <div class="star-pack-amount">⭐ 10K Stars</div>
+                    <div class="star-pack-price">$149.99</div>
+                </div>
+            </div>
+
+            <div class="info-text" id="buy-stars-msg"></div>
+        </div>
+    </div>
+
+    <!-- Gmail Password Recovery Modal -->
+    <div id="recovery-modal" class="modal-overlay" style="display:none;" onclick="closeRecoveryModal()">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <button class="modal-close" onclick="closeRecoveryModal()">✕</button>
+            <h2>Gmail Account Recovery</h2>
+            <p>ချိတ်ဆက်ထားသော Gmail နှင့် Username ဖြင့် Password အသစ် ပြန်လည်သတ်မှတ်ပါ</p>
+
+            <div class="input-group">
+                <label>Username</label>
+                <div class="username-wrapper">
+                    <span>@</span>
+                    <input type="text" id="rec-username" class="auth-input" placeholder="username">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Linked Gmail</label>
+                <input type="email" id="rec-gmail" class="auth-input" placeholder="example@gmail.com">
+            </div>
+
+            <div class="input-group">
+                <label>New Password</label>
+                <input type="password" id="rec-new-psw" class="auth-input" placeholder="Password အသစ် ထည့်ပါ">
+            </div>
+
+            <div class="error-text" id="rec-error"></div>
+            <div class="info-text" id="rec-success"></div>
+            <button class="btn-primary" onclick="recoverAccountWithGmail()">RESET PASSWORD & LOGIN</button>
+        </div>
+    </div>
+
+    <!-- Send Photo Modal -->
+    <div id="send-photo-modal" class="modal-overlay" style="display:none;" onclick="closeSendPhotoModal()">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <button class="modal-close" onclick="closeSendPhotoModal()">✕</button>
+            <h2>Send Photo</h2>
+            <p>ပို့လိုသော ဓာတ်ပုံနှင့် Caption ထည့်သွင်းပါ</p>
+
+            <img id="send-photo-preview" class="photo-send-preview" src="" alt="Preview">
+
+            <div class="input-group">
+                <label>Caption (Optional)</label>
+                <input type="text" id="send-photo-caption" class="auth-input" placeholder="ဓာတ်ပုံအတွက် စာသား ထည့်ပါ..." maxlength="200">
+            </div>
+
+            <div class="error-text" id="send-photo-error"></div>
+            <button class="btn-primary" onclick="confirmSendPhoto()">SEND PHOTO</button>
+        </div>
+    </div>
+
+    <!-- Fullscreen Photo Lightbox -->
+    <div id="photo-lightbox" onclick="closePhotoLightbox()">
+        <button class="modal-close" style="top:20px; right:24px; font-size:28px; color:white;" onclick="closePhotoLightbox()">✕</button>
+        <img id="lightbox-img" src="" alt="Full Photo" onclick="event.stopPropagation()">
+    </div>
+
+    <!-- Create Channel / Group Modal -->
+    <div id="create-space-modal" class="modal-overlay" style="display:none;" onclick="closeCreateSpaceModal()">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <button class="modal-close" onclick="closeCreateSpaceModal()">✕</button>
+
+            <div class="pf-picker-wrap" onclick="document.getElementById('space-pf-input').click()" title="Channel / Group ပုံထည့်ရန် နှိပ်ပါ">
+                <div class="pf-preview" id="space-pf-preview">📢</div>
+                <div class="pf-camera-badge">📷</div>
+            </div>
+            <input type="file" id="space-pf-input" accept="image/*" style="display:none" onchange="handleImagePick(event, 'space')">
+
+            <h2 id="space-modal-title">Create New Channel</h2>
+            <p id="space-modal-desc">ပုံရွေးချယ်ပြီး Channel / Group အသစ်တစ်ခု ဖန်တီးပါ</p>
+
+            <div class="input-group">
+                <label id="space-name-label">Channel Name</label>
+                <input type="text" id="space-name-input" class="auth-input" placeholder="နာမည် ထည့်ပါ" maxlength="30">
+            </div>
+
+            <div class="input-group">
+                <label>Public Handle (@username)</label>
+                <div class="username-wrapper">
+                    <span>@</span>
+                    <input type="text" id="space-handle-input" class="auth-input" placeholder="my_channel" maxlength="22">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Description / About</label>
+                <input type="text" id="space-about-input" class="auth-input" placeholder="အကြောင်းအရာ အကျဉ်း" maxlength="80">
+            </div>
+
+            <div class="error-text" id="space-error"></div>
+            <button class="btn-primary" id="space-create-btn" onclick="submitCreateSpace()">CREATE</button>
+        </div>
+    </div>
+
+    <!-- Edit Profile & Premium Settings Modal -->
+    <div id="edit-profile-modal" class="modal-overlay" style="display:none;" onclick="closeEditProfile()">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <button class="modal-close" onclick="closeEditProfile()">✕</button>
+            <h2>Edit Profile & Premium</h2>
+            <div class="id-pill" id="edit-user-id-pill" onclick="copyMyId()" title="ID ကို Copy ကူးရန် နှိပ်ပါ">User ID: 0000000000 📋</div>
+
+            <div class="pf-picker-wrap" onclick="document.getElementById('edit-pf-input').click()" title="Profile ပုံပြောင်းရန် နှိပ်ပါ">
+                <div class="pf-preview" id="edit-pf-preview">U</div>
+                <div class="pf-camera-badge">📷</div>
+            </div>
+            <input type="file" id="edit-pf-input" accept="image/*" style="display:none" onchange="handleImagePick(event, 'edit')">
+
+            <div class="input-group">
+                <label>Account Name</label>
+                <input type="text" id="edit-name" class="auth-input" maxlength="25">
+            </div>
+
+            <div class="input-group">
+                <label>Username</label>
+                <div class="username-wrapper">
+                    <span>@</span>
+                    <input type="text" id="edit-username" class="auth-input" maxlength="20">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>Linked Gmail (Recovery)</label>
+                <input type="email" id="edit-gmail" class="auth-input" placeholder="example@gmail.com">
+            </div>
+
+            <div class="input-group">
+                <label>
+                    <span>Custom Status / Bio</span>
+                    <span class="lock-tag" id="bio-lock-label">Profile Bio</span>
+                </label>
+                <input type="text" id="edit-bio" class="auth-input" maxlength="60" placeholder="Custom Status ထည့်ပါ">
+            </div>
+
+            <!-- Premium Feature: Emoji Status & Chat Bubble Theme -->
+            <div class="input-group">
+                <label>
+                    <span>⭐ Premium Emoji Status</span>
+                    <span class="owner-only-tag" id="prem-status-label">⭐ PREMIUM / OWNER</span>
+                </label>
+                <select id="edit-emoji-status" class="auth-input">
+                    <option value="">None (Default)</option>
+                    <option value="💎">💎 Diamond VIP</option>
+                    <option value="🔥">🔥 On Fire</option>
+                    <option value="👑">👑 Royal King</option>
+                    <option value="⚡">⚡ Fast Mode</option>
+                    <option value="🚀">🚀 To The Moon</option>
+                    <option value="🛡️">🛡️ Verified Guard</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label>
+                    <span>🎨 Premium Chat Bubble Theme</span>
+                    <span class="owner-only-tag" id="prem-theme-label">⭐ PREMIUM / OWNER</span>
+                </label>
+                <div class="theme-grid" id="theme-grid">
+                    <div class="mark-choice" data-theme="default" onclick="selectChatTheme('default')">
+                        <span class="theme-dot" style="background:#2b5278;"></span>
+                        <span>Blue</span>
+                    </div>
+                    <div class="mark-choice" data-theme="gold" onclick="selectChatTheme('gold')">
+                        <span class="theme-dot" style="background:#d49b27;"></span>
+                        <span>Gold</span>
+                    </div>
+                    <div class="mark-choice" data-theme="purple" onclick="selectChatTheme('purple')">
+                        <span class="theme-dot" style="background:#9b59b6;"></span>
+                        <span>Purple</span>
+                    </div>
+                    <div class="mark-choice" data-theme="emerald" onclick="selectChatTheme('emerald')">
+                        <span class="theme-dot" style="background:#2ecc71;"></span>
+                        <span>Green</span>
+                    </div>
+                    <div class="mark-choice" data-theme="pink" onclick="selectChatTheme('pink')">
+                        <span class="theme-dot" style="background:#ec407a;"></span>
+                        <span>Pink</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Owner Only: Color Marks -->
+            <div class="input-group">
+                <label>
+                    <span>Color Marks (All Colors)</span>
+                    <span class="owner-only-tag" id="mark-lock-label">👑 OWNER ONLY</span>
+                </label>
+                <div class="mark-grid" id="mark-grid">
+                    <div class="mark-choice" data-mark="blue" onclick="selectMarkStyle('blue')">
+                        <span class="sample-mark-slot" data-color="blue"></span>
+                        <span>Blue</span>
+                    </div>
+                    <div class="mark-choice" data-mark="black" onclick="selectMarkStyle('black')">
+                        <span class="sample-mark-slot" data-color="black"></span>
+                        <span>Black</span>
+                    </div>
+                    <div class="mark-choice" data-mark="gold" onclick="selectMarkStyle('gold')">
+                        <span class="sample-mark-slot" data-color="gold"></span>
+                        <span>Gold</span>
+                    </div>
+                    <div class="mark-choice" data-mark="red" onclick="selectMarkStyle('red')">
+                        <span class="sample-mark-slot" data-color="red"></span>
+                        <span>Red</span>
+                    </div>
+                    <div class="mark-choice" data-mark="green" onclick="selectMarkStyle('green')">
+                        <span class="sample-mark-slot" data-color="green"></span>
+                        <span>Green</span>
+                    </div>
+                    <div class="mark-choice" data-mark="purple" onclick="selectMarkStyle('purple')">
+                        <span class="sample-mark-slot" data-color="purple"></span>
+                        <span>Purple</span>
+                    </div>
+                    <div class="mark-choice" data-mark="cyan" onclick="selectMarkStyle('cyan')">
+                        <span class="sample-mark-slot" data-color="cyan"></span>
+                        <span>Cyan</span>
+                    </div>
+                    <div class="mark-choice" data-mark="pink" onclick="selectMarkStyle('pink')">
+                        <span class="sample-mark-slot" data-color="pink"></span>
+                        <span>Pink</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="error-text" id="edit-error"></div>
+            <button class="btn-primary" onclick="saveProfileChanges()">SAVE CHANGES</button>
+            <button class="btn-secondary" id="remove-pf-btn" onclick="removeProfilePhoto()">Remove Profile Photo</button>
+        </div>
+    </div>
+
+    <!-- Owner Only: Channel / Group Settings & Sub Boost Modal -->
+    <div id="space-settings-modal" class="modal-overlay" style="display:none;" onclick="closeSpaceSettingsModal()">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <button class="modal-close" onclick="closeSpaceSettingsModal()">✕</button>
+
+            <div class="pf-picker-wrap" onclick="document.getElementById('space-edit-pf-input').click()" title="Channel / Group ပုံပြောင်းရန် နှိပ်ပါ">
+                <div class="pf-preview" id="space-cfg-pf-preview">📢</div>
+                <div class="pf-camera-badge">📷</div>
+            </div>
+            <input type="file" id="space-edit-pf-input" accept="image/*" style="display:none" onchange="handleImagePick(event, 'space-edit')">
+
+            <h2 id="space-cfg-title">Owner Channel / Group Control</h2>
+            <p id="space-cfg-owner-info">Owner ပိုင်ခွင့်ဖြင့် ပုံ၊ Color Mark နှင့် Subscriber / Member အရေအတွက်ကို တိုးနိုင် / သတ်မှတ်နိုင်ပါသည်</p>
+
+            <div class="input-group">
+                <label>
+                    <span>Subscribers / Members Count (1000 = 1K, 10000 = 10K)</span>
+                    <span class="owner-only-tag">👑 OWNER SUB CONTROL</span>
+                </label>
+                <input type="number" id="space-cfg-subs" class="auth-input" min="0" max="999999999" placeholder="ဥပမာ 1000 သို့မဟုတ် 10000">
+                <div class="boost-row">
+                    <button type="button" class="boost-btn" onclick="quickBoostSubs(100)">+100 Sub</button>
+                    <button type="button" class="boost-btn" onclick="quickBoostSubs(1000)">+1K Sub</button>
+                    <button type="button" class="boost-btn" onclick="quickBoostSubs(10000)">+10K Sub</button>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>
+                    <span>Color Mark (Owner Only)</span>
+                    <span class="owner-only-tag">👑 OWNER ONLY</span>
+                </label>
+                <div class="mark-grid" id="space-mark-grid">
+                    <div class="mark-choice" data-smark="blue" onclick="selectSpaceMark('blue')">
+                        <span class="sample-mark-slot" data-color="blue"></span>
+                        <span>Blue</span>
+                    </div>
+                    <div class="mark-choice" data-smark="black" onclick="selectSpaceMark('black')">
+                        <span class="sample-mark-slot" data-color="black"></span>
+                        <span>Black</span>
+                    </div>
+                    <div class="mark-choice" data-smark="gold" onclick="selectSpaceMark('gold')">
+                        <span class="sample-mark-slot" data-color="gold"></span>
+                        <span>Gold</span>
+                    </div>
+                    <div class="mark-choice" data-smark="red" onclick="selectSpaceMark('red')">
+                        <span class="sample-mark-slot" data-color="red"></span>
+                        <span>Red</span>
+                    </div>
+                    <div class="mark-choice" data-smark="green" onclick="selectSpaceMark('green')">
+                        <span class="sample-mark-slot" data-color="green"></span>
+                        <span>Green</span>
+                    </div>
+                    <div class="mark-choice" data-smark="purple" onclick="selectSpaceMark('purple')">
+                        <span class="sample-mark-slot" data-color="purple"></span>
+                        <span>Purple</span>
+                    </div>
+                    <div class="mark-choice" data-smark="cyan" onclick="selectSpaceMark('cyan')">
+                        <span class="sample-mark-slot" data-color="cyan"></span>
+                        <span>Cyan</span>
+                    </div>
+                    <div class="mark-choice" data-smark="pink" onclick="selectSpaceMark('pink')">
+                        <span class="sample-mark-slot" data-color="pink"></span>
+                        <span>Pink</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="error-text" id="space-cfg-error"></div>
+            <button class="btn-primary" onclick="saveSpaceOwnerSettings()">SAVE OWNER SETTINGS</button>
+            <button class="btn-secondary" onclick="deleteSpaceAsOwner()">🗑️ Delete Channel / Group (Owner)</button>
+        </div>
+    </div>
+
+    <!-- Drawer Menu -->
+    <div id="drawer-overlay" onclick="toggleDrawer(false)">
+        <div class="drawer" onclick="event.stopPropagation()">
+            <div class="drawer-header" onclick="toggleDrawer(false); openEditProfile();">
+                <div class="drawer-avatar" id="drawer-avatar">U</div>
+                <div class="drawer-name-row">
+                    <span id="drawer-name">User</span>
+                    <span id="drawer-badge"></span>
+                    <span id="drawer-role"></span>
+                </div>
+                <div class="drawer-username" id="drawer-username">@username</div>
+                <div class="drawer-userid" id="drawer-userid">ID: 0000000000</div>
+                <div class="drawer-stars" id="drawer-stars">⭐ Stars: 0</div>
+                <div class="drawer-gmail" id="drawer-gmail"></div>
+                <div class="drawer-bio" id="drawer-bio"></div>
+            </div>
+            <div class="drawer-item" onclick="toggleDrawer(false); openBuyStarsModal();">
+                <span>⭐</span> <span style="color: #ffd54f; font-weight: 700;">Buy Stars</span>
+            </div>
+            <div class="drawer-item" onclick="toggleDrawer(false); openCreateSpaceModal('channel');">
+                <span>📢</span> <span style="color: #81c784; font-weight: 600;">New Channel</span>
+            </div>
+            <div class="drawer-item" onclick="toggleDrawer(false); openCreateSpaceModal('group');">
+                <span>👥</span> <span style="color: #ce93d8; font-weight: 600;">New Group</span>
+            </div>
+            <div class="drawer-item" onclick="toggleDrawer(false); openDirectChat('premium_bot');">
+                <span>💎</span> <span id="drawer-premium-label" style="color: #64b5f6; font-weight: 600;">Telegram Premium (@premium_bot)</span>
+            </div>
+            <div class="drawer-item" onclick="toggleDrawer(false); openDirectChat('obito27891');">
+                <span>📩</span> <span style="color: #ffd54f; font-weight: 600;">Contact Owner (@Obito27891)</span>
+            </div>
+            <div class="drawer-item" onclick="toggleDrawer(false); openEditProfile();">
+                <span>✏️</span> <span>Edit Profile & Premium Theme</span>
+            </div>
+            <div class="drawer-item" onclick="openSavedMessages(); toggleDrawer(false);">
+                <span>🔖</span> <span>Saved Messages</span>
+            </div>
+            <div class="drawer-item" onclick="openDirectChat('botfather'); toggleDrawer(false);">
+                <span>🤖</span> <span>BotFather (Official)</span>
+            </div>
+            <div class="drawer-item" onclick="openDirectChat('tg_support'); toggleDrawer(false);">
+                <span>🛡️</span> <span>Telegram Support</span>
+            </div>
+            <div class="drawer-item" onclick="copyMyId(); toggleDrawer(false);">
+                <span>🆔</span> <span>Copy My User ID</span>
+            </div>
+            <div class="drawer-item" style="color: #ef5350;" onclick="logoutUser()">
+                <span>🚪</span> <span>Log Out</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Left Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-top">
+            <button class="menu-btn" onclick="toggleDrawer(true)">☰</button>
+            <div class="search-box">
+                <input type="text" id="search-input" class="search-input" placeholder="Search @username, channels, gp..." oninput="handleSearch(this.value)">
+                <button class="clear-search" id="clear-search" onclick="clearSearch()">✕</button>
+            </div>
+        </div>
+
+        <div class="chat-list" id="chat-list"></div>
+    </div>
+
+    <!-- Right Main Chat -->
+    <div class="main-chat">
+        <div class="empty-state" id="empty-state">
+            Menu (☰) မှ <b>Buy Stars</b> ဝယ်ယူပြီး စာဘူးကို နှိပ်၍ <b>⭐ Star Reaction</b> ပေးနိုင်ပါသည်<br>
+            Channel / Group များကိုလည်း ရှာဖွေပြီး <b>Join</b> နိုင်ပါသည်
+        </div>
+
+        <div class="chat-header" id="chat-header">
+            <div class="header-left" onclick="openActiveInfo()">
+                <button class="back-btn" onclick="event.stopPropagation(); closeMobileChat();">←</button>
+                <div class="avatar" id="active-avatar" style="width: 40px; height: 40px; font-size: 16px;">A</div>
+                <div class="header-info">
+                    <div class="header-title-row">
+                        <h3 id="active-name">Name</h3>
+                        <span id="active-badge"></span>
+                        <span id="active-role"></span>
+                    </div>
+                    <div class="header-status" id="active-status">offline</div>
+                </div>
+            </div>
+            <div class="header-actions" id="header-actions"></div>
+        </div>
+
+        <div class="pinned-bar" id="pinned-bar">
+            <span id="pinned-text">📌 Pinned Message</span>
+            <span style="cursor:pointer;" onclick="unpinMessage()">✕</span>
+        </div>
+
+        <div class="messages-box" id="messages-box" onclick="closeAllReactionPopovers()"></div>
+
+        <!-- Quick Command Chips -->
+        <div class="quick-commands" id="quick-commands"></div>
+
+        <!-- Join / Read-Only Notice Bar -->
+        <div class="readonly-bar" id="readonly-bar"></div>
+
+        <!-- Message Composer -->
+        <form class="composer" id="composer" onsubmit="sendMessage(event)">
+            <button type="button" class="attach-photo-btn" title="ဓာတ်ပုံ ပို့ရန်" onclick="document.getElementById('chat-photo-input').click()">🖼️</button>
+            <input type="file" id="chat-photo-input" accept="image/*" style="display:none" onchange="handleChatPhotoSelect(event)">
+            <input type="text" id="msg-input" placeholder="Write a message..." autocomplete="off">
+            <button type="submit" class="send-icon-btn" title="ပို့ရန်">
+                <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            </button>
+        </form>
+    </div>
+
+    <script>
+        const KEY_USERS        = 'tg_perm_users_v23';
+        const KEY_CHATS        = 'tg_perm_userchats_v23';
+        const KEY_MSGS         = 'tg_perm_messages_v23';
+        const KEY_BOT_STATE    = 'tg_perm_botfather_v23';
+        const KEY_ACTIVE_ME    = 'tg_perm_logged_in_account_v23';
+        const KEY_DEVICE_ACC   = 'tg_perm_device_bound_acc_v23';
+        const KEY_SPACES       = 'tg_perm_channels_groups_v23';
+        const KEY_PREM_CODES   = 'tg_perm_redeem_codes_v23';
+
+        const OWNER_USERNAME = 'obito27891';
+        const OWNER_PASSWORD = 'Obito577';
+        const OWNER_USER_ID  = '1000000001';
+
+        const OFFICIAL_BOT_USERNAMES = new Set(['botfather', 'premium_bot', 'tg_support', 'telegram']);
+        const VALID_COLORS = ['blue', 'black', 'gold', 'red', 'green', 'purple', 'cyan', 'pink'];
+        const VALID_THEMES = ['default', 'gold', 'purple', 'emerald', 'pink'];
+
+        const REACTION_EMOJIS = ['⭐', '👍', '❤️', '🔥', '🎉', '👏', '😂'];
+
+        function getGoldenStarSvg() {
+            return `<svg viewBox="0 0 24 24" aria-hidden="true">
+                <defs>
+                    <linearGradient id="tgGoldStarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#FFF59D"/>
+                        <stop offset="45%" stop-color="#FFD54F"/>
+                        <stop offset="100%" stop-color="#FF8F00"/>
+                    </linearGradient>
+                </defs>
+                <path fill="url(#tgGoldStarGrad)" stroke="#E65100" stroke-width="0.6" stroke-linejoin="round"
+                    d="M12 2.2c.45 0 .87.25 1.07.66l2.43 4.92 5.43.79c.45.07.83.38.97.81.14.43.02.91-.31 1.22l-3.93 3.83.93 5.41c.08.45-.11.9-.48 1.17-.37.27-.86.3-1.26.09L12 18.55l-4.86 2.55c-.4.21-.89.18-1.26-.09-.37-.27-.56-.72-.48-1.17l.93-5.41-3.93-3.83c-.33-.31-.45-.79-.31-1.22.14-.43.52-.74.97-.81l5.43-.79 2.43-4.92c.2-.41.62-.66 1.07-.66z"/>
+                <path fill="rgba(255,255,255,0.55)" d="M12 3.6l-1.9 3.9-4.1.6 2.6 2.5c1.8-2.6 4.4-4.2 6.8-4.7l-1.6-.3L12 3.6z"/>
+            </svg>`;
+        }
+
+        function formatCompactNumber(num) {
+            const n = Math.max(0, Number(num) || 0);
+            if (n >= 1000000) {
+                const val = n / 1000000;
+                return (Number.isInteger(val) ? val : val.toFixed(1).replace(/\.0$/, '')) + 'M';
+            }
+            if (n >= 1000) {
+                const val = n / 1000;
+                return (Number.isInteger(val) ? val : val.toFixed(1).replace(/\.0$/, '')) + 'K';
+            }
+            return String(n);
+        }
+
+        const BOT_PF_ASSETS = {
+            botfather:   { src: 'Botfather.jpg', bg: '#1e88e5', symbol: '🤖' },
+            premium_bot: { src: 'premium.jpg',   bg: '#7b1fa2', symbol: '💎' },
+            tg_support:  { src: 'support.jpg',   bg: '#00897b', symbol: '🛡️' },
+            telegram:    { src: 'telegram.jpg',  bg: '#039be5', symbol: '✈️' }
+        };
+
+        function createBotFallbackDataUrl(symbol, bgColor) {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+                <defs>
+                    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="${bgColor}"/>
+                        <stop offset="100%" stop-color="#0e1621"/>
+                    </linearGradient>
+                </defs>
+                <rect width="200" height="200" rx="100" fill="url(#g)"/>
+                <circle cx="100" cy="100" r="78" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="4"/>
+                <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="84">${symbol}</text>
+            </svg>`;
+            return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+        }
+
+        function getBotPfSrc(username) {
+            const clean = String(username || '').toLowerCase().replace(/^@/, '');
+            const cfg = BOT_PF_ASSETS[clean];
+            if (cfg) return cfg.src;
+            return clean ? `${clean}.jpg` : createBotFallbackDataUrl('🤖', '#3949ab');
+        }
+
+        function getBotFallbackSrc(username) {
+            const clean = String(username || '').toLowerCase().replace(/^@/, '');
+            const cfg = BOT_PF_ASSETS[clean];
+            return cfg ? createBotFallbackDataUrl(cfg.symbol, cfg.bg) : createBotFallbackDataUrl('🤖', '#3949ab');
+        }
+
+        const _0xAuthToken = ['/', 'O', 'b', 'i', 't', 'o', '5', '7', '7'].join('');
+
+        function isOwnerSecretInput(raw) {
+            return raw.trim() === _0xAuthToken;
+        }
+
+        function sanitizeVisibleText(text) {
+            if (!text) return '';
+            if (text.trim() === _0xAuthToken) return '[🔒 Secret Command Hidden]';
+            return text.split(_0xAuthToken).join('[🔒]');
+        }
+
+        function buildMarkBadgeHtml(colorKey, customTitle) {
+            const safeColor = VALID_COLORS.includes(colorKey) ? colorKey : 'blue';
+            const label = customTitle || (safeColor.charAt(0).toUpperCase() + safeColor.slice(1) + ' Mark');
+            return `
+                <span class="mark-badge mark-${safeColor}" title="${escapeHtml(label)}">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 2L14.8 4.2L18.4 3.8L19.8 7.1L22.8 9L22 12.5L23.5 15.8L20.8 18.2L20.4 21.8L16.8 22.2L14.3 24.8L11 23.3L7.7 24.8L5.2 22.2L1.6 21.8L1.2 18.2L-1.5 15.8L0 12.5L-0.8 9L2.2 7.1L3.6 3.8L7.2 4.2L10 2H12Z" transform="scale(0.88) translate(1.6, 0.5)"/>
+                        <path fill="#ffffff" d="M10.2 15.6L6.8 12.2L8.2 10.8L10.2 12.8L15.8 7.2L17.2 8.6L10.2 15.6Z"/>
+                    </svg>
+                </span>
+            `;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.sample-mark-slot').forEach(slot => {
+                const c = slot.getAttribute('data-color');
+                slot.innerHTML = buildMarkBadgeHtml(c);
+            });
+            refreshAuthScreenDeviceState();
+        });
+
+        function isOwnerAccount(userObj) {
+            return Boolean(userObj && (userObj.isOwner || userObj.isDev || userObj.username === OWNER_USERNAME));
+        }
+
+        function isPremiumUser(userObj) {
+            if (!userObj) return false;
+            if (isOwnerAccount(userObj)) return true;
+            if (!userObj.isPremium) return false;
+            if (userObj.premiumExpiresAt && Date.now() > userObj.premiumExpiresAt) return false;
+            return true;
+        }
+
+        function isOfficialBot(userObj) {
+            if (!userObj || !userObj.isBot) return false;
+            return Boolean(userObj.isOfficialBot || OFFICIAL_BOT_USERNAMES.has(userObj.username));
+        }
+
+        function hasJoinedSpace(spaceObj, username) {
+            if (!spaceObj || !username) return false;
+            if (spaceObj.owner === username || isOwnerAccount(getStore(KEY_USERS, {})[username])) return true;
+            return Array.isArray(spaceObj.members) && spaceObj.members.includes(username);
+        }
+
+        function canCurrentUserPostInSpace(spaceObj) {
+            if (!spaceObj || !me) return false;
+            if (isOwnerAccount(me)) return true;
+            if (spaceObj.kind === 'channel') {
+                return spaceObj.owner === me.username;
+            }
+            return hasJoinedSpace(spaceObj, me.username);
+        }
+
+        function renderUserMarkHtml(userObj) {
+            if (!userObj) return '';
+            let html = '';
+            if (isOfficialBot(userObj)) {
+                html += buildMarkBadgeHtml('blue', 'Official Bot Verified (Blue Mark)');
+            } else if (isOwnerAccount(userObj) && userObj.markStyle && VALID_COLORS.includes(userObj.markStyle)) {
+                html += buildMarkBadgeHtml(userObj.markStyle, 'Owner Verified Mark');
+            }
+            if (!userObj.isBot && isPremiumUser(userObj)) {
+                const emoji = userObj.emojiStatus || '⭐';
+                html += `<span class="prem-star-badge" title="Telegram Premium User">${escapeHtml(emoji)}</span>`;
+            }
+            return html;
+        }
+
+        function renderSpaceMarkHtml(spaceObj) {
+            if (!spaceObj || !spaceObj.markStyle || !VALID_COLORS.includes(spaceObj.markStyle)) return '';
+            return buildMarkBadgeHtml(spaceObj.markStyle);
+        }
+
+        function renderRoleTagHtml(userObj) {
+            if (!userObj) return '';
+            if (isOwnerAccount(userObj)) return `<span class="role-tag owner-tag">OWNER</span>`;
+            if (userObj.isBot) return `<span class="role-tag bot-tag">bot</span>`;
+            if (isPremiumUser(userObj)) return `<span class="role-tag prem-tag">PREMIUM</span>`;
+            return '';
+        }
+
+        function renderSpaceTagHtml(spaceObj) {
+            if (!spaceObj) return '';
+            if (spaceObj.kind === 'channel') return `<span class="role-tag ch-tag">channel</span>`;
+            if (spaceObj.kind === 'group') return `<span class="role-tag gp-tag">group</span>`;
+            return '';
+        }
+
+        function getStore(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch {
+                return fallback;
+            }
+        }
+
+        function setStore(key, val) {
+            localStorage.setItem(key, JSON.stringify(val));
+        }
+
+        function applyUserTheme(userObj) {
+            document.body.classList.remove('theme-gold', 'theme-purple', 'theme-emerald', 'theme-pink');
+            if (!userObj || !isPremiumUser(userObj)) return;
+            const t = userObj.chatTheme;
+            if (t && t !== 'default' && VALID_THEMES.includes(t)) {
+                document.body.classList.add('theme-' + t);
+            }
+        }
+
+        function generatePremiumCodeString() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            const part = (len) => Array.from({ length: len }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+            return `PREM-${part(4)}-${part(4)}`;
+        }
+
+        function seedInitialSpaces() {
+            const spaces = getStore(KEY_SPACES, {});
+            if (!spaces['obito_official_ch']) {
+                spaces['obito_official_ch'] = {
+                    handle: 'obito_official_ch',
+                    kind: 'channel',
+                    name: 'Obito Official Channel',
+                    about: 'Official Updates & Announcements',
+                    owner: OWNER_USERNAME,
+                    isOwnerCreated: true,
+                    avatar: null,
+                    subscribers: 10000,
+                    members: [OWNER_USERNAME],
+                    markStyle: 'gold',
+                    createdAt: Date.now() - 100000
+                };
+            }
+            if (!spaces['obito_vip_gp']) {
+                spaces['obito_vip_gp'] = {
+                    handle: 'obito_vip_gp',
+                    kind: 'group',
+                    name: 'Obito Community Group',
+                    about: 'Official Owner Group',
+                    owner: OWNER_USERNAME,
+                    isOwnerCreated: true,
+                    avatar: null,
+                    subscribers: 1000,
+                    members: [OWNER_USERNAME],
+                    markStyle: 'blue',
+                    createdAt: Date.now() - 90000
+                };
+            }
+            setStore(KEY_SPACES, spaces);
+        }
+
+        function getBoundDeviceUsername() {
+            const raw = localStorage.getItem(KEY_DEVICE_ACC);
+            return raw ? raw.trim().toLowerCase() : null;
+        }
+
+        function setBoundDeviceUsername(u) {
+            if (u) localStorage.setItem(KEY_DEVICE_ACC, u.trim().toLowerCase());
+        }
+
+        function refreshAuthScreenDeviceState() {
+            const boundUser = getBoundDeviceUsername();
+            const users = getStore(KEY_USERS, {});
+            const banner = document.getElementById('device-lock-banner');
+            const submitBtn = document.getElementById('auth-submit-btn');
+
+            if (boundUser && users[boundUser]) {
+                const acc = users[boundUser];
+                banner.style.display = 'block';
+                banner.innerHTML = `🔒 <b>ဖုန်းတစ်ခုလျှင် Account တစ်ခုသာ</b> ဖွင့်ခွင့်ရှိပါသည်။<br>ဤစက်တွင် ချိတ်ဆက်ထားသော Account: <b>${escapeHtml(acc.name)} (@${escapeHtml(acc.username)})</b><br>Account အသစ် ထပ်ဖောက်၍ မရပါ။ ရှိပြီးသား Account ကို Password ဖြင့် ပြန်ဝင်ပါ။`;
+                submitBtn.textContent = 'LOGIN TO MY ACCOUNT';
+            } else {
+                banner.style.display = 'none';
+                submitBtn.textContent = 'CREATE ACCOUNT';
+            }
+        }
+
+        function generateUniqueUserId(existingUsers) {
+            const usedIds = new Set(Object.values(existingUsers).map(u => String(u.userId)));
+            usedIds.add(OWNER_USER_ID);
+            let newId = '';
+            do {
+                newId = String(Math.floor(1000000000 + Math.random() * 8999999999));
+            } while (usedIds.has(newId));
+            return newId;
+        }
+
+        function seedInitialUsers() {
+            const users = getStore(KEY_USERS, {});
+
+            if (!users[OWNER_USERNAME]) {
+                users[OWNER_USERNAME] = {
+                    userId: OWNER_USER_ID,
+                    username: OWNER_USERNAME,
+                    name: 'Obito',
+                    password: OWNER_PASSWORD,
+                    gmail: 'obito27891@gmail.com',
+                    bio: 'System Owner • Full Control & Sub Boost',
+                    avatar: null,
+                    isBot: false,
+                    isOfficialBot: false,
+                    isDev: true,
+                    isOwner: true,
+                    isPremium: true,
+                    stars: 999999,
+                    emojiStatus: '👑',
+                    chatTheme: 'default',
+                    markStyle: 'gold',
+                    online: true,
+                    lastSeen: Date.now()
+                };
+            } else {
+                users[OWNER_USERNAME].isOwner = true;
+                users[OWNER_USERNAME].isDev = true;
+                users[OWNER_USERNAME].isPremium = true;
+                users[OWNER_USERNAME].stars = Number(users[OWNER_USERNAME].stars) || 999999;
+                users[OWNER_USERNAME].password = OWNER_PASSWORD;
+            }
+
+            users['premium_bot'] = {
+                userId: '555000999',
+                username: 'premium_bot',
+                name: 'Telegram Premium Bot',
+                bio: 'Owner /code Generator & Premium Subscription Activation',
+                avatar: getBotPfSrc('premium_bot'),
+                isBot: true,
+                isOfficialBot: true,
+                isDev: false,
+                isOwner: false,
+                markStyle: 'blue',
+                online: true,
+                lastSeen: Date.now()
+            };
+            users['botfather'] = {
+                userId: '93372553',
+                username: 'botfather',
+                name: 'BotFather',
+                bio: 'Create & manage Telegram bots',
+                avatar: getBotPfSrc('botfather'),
+                isBot: true,
+                isOfficialBot: true,
+                isDev: false,
+                isOwner: false,
+                markStyle: 'blue',
+                online: true,
+                lastSeen: Date.now()
+            };
+            users['tg_support'] = {
+                userId: '424000001',
+                username: 'tg_support',
+                name: 'Telegram Support',
+                bio: 'Official Support Desk',
+                avatar: getBotPfSrc('tg_support'),
+                isBot: true,
+                isOfficialBot: true,
+                isDev: false,
+                isOwner: false,
+                markStyle: 'blue',
+                online: true,
+                lastSeen: Date.now()
+            };
+            users['telegram'] = {
+                userId: '777000',
+                username: 'telegram',
+                name: 'Telegram Notifications',
+                bio: 'Official Account Service',
+                avatar: getBotPfSrc('telegram'),
+                isBot: true,
+                isOfficialBot: true,
+                isDev: false,
+                isOwner: false,
+                markStyle: 'blue',
+                online: true,
+                lastSeen: Date.now()
+            };
+
+            setStore(KEY_USERS, users);
+        }
+
+        seedInitialUsers();
+        seedInitialSpaces();
+
+        let me = getStore(KEY_ACTIVE_ME, null);
+        let activePeer = null;
+        let openPopoverMsgIdx = null;
+        let searchQuery = '';
+        let tempRegAvatar = null;
+        let tempEditAvatar = null;
+        let tempSpaceAvatar = null;
+        let tempSpaceEditAvatar = null;
+        let tempChatPhotoData = null;
+        let tempSelectedMark = 'gold';
+        let tempSelectedTheme = 'default';
+        let creatingSpaceKind = 'channel';
+        let tempSpaceMark = 'blue';
+        let pinnedMessages = getStore('tg_perm_pinned_v23', {});
+
+        const colors = ['#e17076', '#eda86c', '#a695e7', '#7bc862', '#6ec9cb', '#65aadd', '#ee7aae'];
+        function getColor(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
+            return colors[Math.abs(hash) % colors.length];
+        }
+
+        // Buy Stars Functions
+        function openBuyStarsModal() {
+            if (!me) return;
+            document.getElementById('buy-stars-msg').textContent = '';
+            refreshStarBalanceUI();
+            document.getElementById('buy-stars-modal').style.display = 'flex';
+        }
+
+        function closeBuyStarsModal() {
+            document.getElementById('buy-stars-modal').style.display = 'none';
+        }
+
+        function refreshStarBalanceUI() {
+            if (!me) return;
+            const currentStars = isOwnerAccount(me) ? 999999 : (Number(me.stars) || 0);
+            const balText = isOwnerAccount(me)
+                ? '⭐ Owner Stars: Unlimited (∞)'
+                : `⭐ လက်ကျန် Star: ${formatCompactNumber(currentStars)} (${currentStars.toLocaleString()})`;
+            document.getElementById('buy-stars-balance').textContent = balText;
+            document.getElementById('drawer-stars').textContent = isOwnerAccount(me)
+                ? '⭐ Stars: Unlimited (∞)'
+                : `⭐ Stars: ${formatCompactNumber(currentStars)} (${currentStars.toLocaleString()})`;
+        }
+
+        function purchaseStarsPack(amount, priceStr) {
+            if (!me) return;
+            const users = getStore(KEY_USERS, {});
+            me.stars = (Number(me.stars) || 0) + Number(amount);
+            users[me.username] = me;
+            setStore(KEY_USERS, users);
+            setStore(KEY_ACTIVE_ME, me);
+            refreshStarBalanceUI();
+            document.getElementById('buy-stars-msg').textContent = `✅ ⭐ +${formatCompactNumber(amount)} Stars (${priceStr}) ဝယ်ယူပြီးပါပြီ!`;
+        }
+
+        function renderAvatarInner(obj, fallbackChar) {
+            if (obj && obj.isBot) {
+                const primarySrc = getBotPfSrc(obj.username);
+                const fallbackSrc = getBotFallbackSrc(obj.username);
+                return `<img src="${escapeHtml(primarySrc)}" alt="${escapeHtml(obj.name || 'Bot')}" onerror="this.onerror=null;this.src='${escapeHtml(fallbackSrc)}';">`;
+            }
+            if (obj && obj.avatar) {
+                return `<img src="${obj.avatar}" alt="PF">`;
+            }
+            return escapeHtml(fallbackChar);
+        }
+
+        function resizeImageFileToDataUrl(file, maxDim, quality, callback) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > h) {
+                        if (w > maxDim) { h *= maxDim / w; w = maxDim; }
+                    } else {
+                        if (h > maxDim) { w *= maxDim / h; h = maxDim; }
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    callback(canvas.toDataURL('image/jpeg', quality));
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleImagePick(event, mode) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            resizeImageFileToDataUrl(file, 220, 0.82, function(dataUrl) {
+                if (mode === 'reg') {
+                    tempRegAvatar = dataUrl;
+                    document.getElementById('reg-pf-preview').innerHTML = `<img src="${dataUrl}" alt="PF">`;
+                } else if (mode === 'space') {
+                    tempSpaceAvatar = dataUrl;
+                    document.getElementById('space-pf-preview').innerHTML = `<img src="${dataUrl}" alt="PF">`;
+                } else if (mode === 'space-edit') {
+                    tempSpaceEditAvatar = dataUrl;
+                    document.getElementById('space-cfg-pf-preview').innerHTML = `<img src="${dataUrl}" alt="PF">`;
+                } else {
+                    tempEditAvatar = dataUrl;
+                    document.getElementById('edit-pf-preview').innerHTML = `<img src="${dataUrl}" alt="PF">`;
+                }
+            });
+        }
+
+        function handleChatPhotoSelect(event) {
+            const file = event.target.files[0];
+            if (!file || !activePeer || !me) return;
+
+            const spaces = getStore(KEY_SPACES, {});
+            if (spaces[activePeer] && !canCurrentUserPostInSpace(spaces[activePeer])) {
+                alert('📢 Channel တွင် ဖန်တီးသူ / Owner သာ ပုံတင်နိုင်ပါသည်။ Join နှိပ်ပြီး ကြည့်ရှုနိုင်ပါသည်။');
+                event.target.value = '';
+                return;
+            }
+
+            resizeImageFileToDataUrl(file, 900, 0.85, function(dataUrl) {
+                tempChatPhotoData = dataUrl;
+                document.getElementById('send-photo-preview').src = dataUrl;
+                document.getElementById('send-photo-caption').value = '';
+                document.getElementById('send-photo-error').textContent = '';
+                document.getElementById('send-photo-modal').style.display = 'flex';
+            });
+            event.target.value = '';
+        }
+
+        function closeSendPhotoModal() {
+            document.getElementById('send-photo-modal').style.display = 'none';
+            tempChatPhotoData = null;
+        }
+
+        function confirmSendPhoto() {
+            if (!tempChatPhotoData || !activePeer || !me) return;
+            const spaces = getStore(KEY_SPACES, {});
+            const sp = spaces[activePeer];
+            if (sp && !canCurrentUserPostInSpace(sp)) {
+                closeSendPhotoModal();
+                return;
+            }
+
+            const caption = document.getElementById('send-photo-caption').value.trim();
+            const photoUrl = tempChatPhotoData;
+            closeSendPhotoModal();
+
+            const now = Date.now();
+            const roomId = getRoomId(me.username, activePeer);
+            const isSpace = Boolean(sp);
+
+            const msgObj = {
+                sender: me.username,
+                text: caption,
+                image: photoUrl,
+                timestamp: now,
+                reactions: {},
+                userReactions: {}
+            };
+
+            const allMsgs = getStore(KEY_MSGS, {});
+            if (!allMsgs[roomId]) allMsgs[roomId] = [];
+            allMsgs[roomId].push(msgObj);
+            setStore(KEY_MSGS, allMsgs);
+
+            const previewStr = caption ? `📷 ${caption}` : '📷 Photo';
+
+            const allChats = getStore(KEY_CHATS, {});
+            if (!allChats[me.username]) allChats[me.username] = {};
+            allChats[me.username][activePeer] = {
+                peer: activePeer,
+                isSpace: isSpace,
+                lastMsg: previewStr,
+                timestamp: now
+            };
+
+            if (!isSpace && activePeer !== me.username) {
+                if (!allChats[activePeer]) allChats[activePeer] = {};
+                allChats[activePeer][me.username] = {
+                    peer: me.username,
+                    lastMsg: previewStr,
+                    timestamp: now
+                };
+            }
+            setStore(KEY_CHATS, allChats);
+
+            updateActiveHeaderStatus();
+            renderSidebar();
+            renderMessages();
+
+            const allUsers = getStore(KEY_USERS, {});
+            const peerUser = allUsers[activePeer];
+            if (!isSpace && peerUser && peerUser.isBot) {
+                triggerBotReply(activePeer, caption || '[Photo]', false);
+            }
+        }
+
+        function openPhotoLightbox(src) {
+            document.getElementById('lightbox-img').src = src;
+            document.getElementById('photo-lightbox').style.display = 'flex';
+        }
+
+        function closePhotoLightbox() {
+            document.getElementById('photo-lightbox').style.display = 'none';
+        }
+
+        if (me && me.username) {
+            const users = getStore(KEY_USERS, {});
+            if (users[me.username]) {
+                me = { stars: 100, ...users[me.username] };
+                setStore(KEY_ACTIVE_ME, me);
+                setBoundDeviceUsername(me.username);
+            }
+            initAppSession();
+        }
+
+        function isValidGmail(email) {
+            return /^[a-zA-Z0-9._%+-]+@gmail\.com$/i.test(email.trim());
+        }
+
+        function registerOrLogin() {
+            const nameInput = document.getElementById('reg-name').value.trim();
+            const rawUsername = document.getElementById('reg-username').value.trim().toLowerCase().replace(/^@/, '');
+            const pswInput = document.getElementById('reg-password').value;
+            const gmailInput = document.getElementById('reg-gmail').value.trim().toLowerCase();
+            const errorEl = document.getElementById('auth-error');
+
+            if (!nameInput) {
+                errorEl.textContent = 'Account Name ထည့်သွင်းပါ';
+                return;
+            }
+            if (!/^[a-z0-9_]{3,20}$/.test(rawUsername)) {
+                errorEl.textContent = 'Username သည် အင်္ဂလိပ်စာလုံးအသေး၊ ဂဏန်း သို့မဟုတ် _ (၃ လုံးမှ ၂၀ လုံး) ဖြစ်ရပါမည်';
+                return;
+            }
+            if (!pswInput || pswInput.length < 4) {
+                errorEl.textContent = 'Password (Psw) သည် အနည်းဆုံး ၄ လုံး ရှိရပါမည်';
+                return;
+            }
+
+            const users = getStore(KEY_USERS, {});
+            const spaces = getStore(KEY_SPACES, {});
+            const boundDeviceUser = getBoundDeviceUsername();
+
+            if (rawUsername === OWNER_USERNAME) {
+                if (pswInput !== OWNER_PASSWORD) {
+                    errorEl.textContent = 'Owner Password မှားယွင်းနေပါသည်!';
+                    return;
+                }
+                const ownerExisting = users[OWNER_USERNAME];
+                const ownerObj = {
+                    ...ownerExisting,
+                    userId: OWNER_USER_ID,
+                    username: OWNER_USERNAME,
+                    name: nameInput || ownerExisting.name || 'Obito',
+                    password: OWNER_PASSWORD,
+                    gmail: gmailInput || ownerExisting.gmail || 'obito27891@gmail.com',
+                    avatar: tempRegAvatar || ownerExisting.avatar || null,
+                    isBot: false,
+                    isOfficialBot: false,
+                    isDev: true,
+                    isOwner: true,
+                    isPremium: true,
+                    stars: 999999,
+                    markStyle: VALID_COLORS.includes(ownerExisting.markStyle) ? ownerExisting.markStyle : 'gold',
+                    online: true,
+                    lastSeen: Date.now()
+                };
+                users[OWNER_USERNAME] = ownerObj;
+                setStore(KEY_USERS, users);
+                me = ownerObj;
+                setStore(KEY_ACTIVE_ME, me);
+                initAppSession();
+                return;
+            }
+
+            if ((users[rawUsername] && users[rawUsername].isBot) || spaces[rawUsername]) {
+                errorEl.textContent = `@${rawUsername} သည် အသုံးပြုပြီးသား ဖြစ်သဖြင့် အသုံးပြု၍ မရပါ`;
+                return;
+            }
+
+            if (users[rawUsername]) {
+                const existing = users[rawUsername];
+                if (boundDeviceUser && boundDeviceUser !== rawUsername) {
+                    errorEl.textContent = `ဤဖုန်းတွင် @${boundDeviceUser} Account ချိတ်ဆက်ထားပြီး ဖြစ်ပါသည်။`;
+                    return;
+                }
+                if (existing.password && existing.password !== pswInput) {
+                    errorEl.textContent = 'Password မှားယွင်းနေပါသည်! (Gmail ဖြင့် ပြန်ယူနိုင်ပါသည်)';
+                    return;
+                }
+
+                const updatedUser = {
+                    ...existing,
+                    name: nameInput,
+                    password: pswInput,
+                    gmail: gmailInput || existing.gmail || '',
+                    avatar: tempRegAvatar || existing.avatar || null,
+                    stars: Number(existing.stars) || 100,
+                    online: true,
+                    lastSeen: Date.now()
+                };
+                users[rawUsername] = updatedUser;
+                setStore(KEY_USERS, users);
+                setBoundDeviceUsername(rawUsername);
+                me = updatedUser;
+                setStore(KEY_ACTIVE_ME, me);
+                initAppSession();
+                return;
+            }
+
+            if (boundDeviceUser && users[boundDeviceUser]) {
+                errorEl.textContent = `ဖုန်းတစ်ခုမှာ Account တစ်ခုပဲ ဖောက်ခွင့်ရှိပါသည်! (@${boundDeviceUser} ရှိပြီးသားဖြစ်သည်)`;
+                return;
+            }
+
+            if (gmailInput && !isValidGmail(gmailInput)) {
+                errorEl.textContent = 'မှန်ကန်သော Gmail (@gmail.com) ထည့်သွင်းပါ';
+                return;
+            }
+
+            const assignedUserId = generateUniqueUserId(users);
+            const newUser = {
+                userId: assignedUserId,
+                username: rawUsername,
+                name: nameInput,
+                password: pswInput,
+                gmail: gmailInput || '',
+                bio: '',
+                avatar: tempRegAvatar || null,
+                isBot: false,
+                isOfficialBot: false,
+                isDev: false,
+                isOwner: false,
+                isPremium: false,
+                stars: 100,
+                emojiStatus: '',
+                chatTheme: 'default',
+                markStyle: null,
+                online: true,
+                lastSeen: Date.now()
+            };
+
+            users[rawUsername] = newUser;
+            setStore(KEY_USERS, users);
+            setBoundDeviceUsername(rawUsername);
+
+            me = newUser;
+            setStore(KEY_ACTIVE_ME, me);
+            initAppSession();
+        }
+
+        function openRecoveryModal() {
+            document.getElementById('rec-error').textContent = '';
+            document.getElementById('rec-success').textContent = '';
+            const bound = getBoundDeviceUsername();
+            if (bound) {
+                document.getElementById('rec-username').value = bound;
+            }
+            document.getElementById('recovery-modal').style.display = 'flex';
+        }
+
+        function closeRecoveryModal() {
+            document.getElementById('recovery-modal').style.display = 'none';
+        }
+
+        function recoverAccountWithGmail() {
+            const u = document.getElementById('rec-username').value.trim().toLowerCase().replace(/^@/, '');
+            const gm = document.getElementById('rec-gmail').value.trim().toLowerCase();
+            const newPsw = document.getElementById('rec-new-psw').value;
+            const errEl = document.getElementById('rec-error');
+            const okEl = document.getElementById('rec-success');
+            errEl.textContent = '';
+            okEl.textContent = '';
+
+            if (!u || !gm) {
+                errEl.textContent = 'Username နှင့် ချိတ်ဆက်ထားသော Gmail ထည့်သွင်းပါ';
+                return;
+            }
+            if (!newPsw || newPsw.length < 4) {
+                errEl.textContent = 'Password အသစ်သည် အနည်းဆုံး ၄ လုံး ရှိရပါမည်';
+                return;
+            }
+
+            const users = getStore(KEY_USERS, {});
+            const acc = users[u];
+            if (!acc) {
+                errEl.textContent = `@${u} အကောင့်ကို ရှာမတွေ့ပါ`;
+                return;
+            }
+            if (!acc.gmail || acc.gmail.toLowerCase() !== gm) {
+                errEl.textContent = 'ဤ Account နှင့် ချိတ်ဆက်ထားသော Gmail မကိုက်ညီပါ';
+                return;
+            }
+
+            acc.password = newPsw;
+            acc.online = true;
+            acc.lastSeen = Date.now();
+            users[u] = acc;
+            setStore(KEY_USERS, users);
+            setBoundDeviceUsername(u);
+
+            me = acc;
+            setStore(KEY_ACTIVE_ME, me);
+            okEl.textContent = 'Password အသစ် ပြောင်းပြီးပါပြီ! ဝင်ရောက်နေပါသည်...';
+
+            setTimeout(() => {
+                closeRecoveryModal();
+                initAppSession();
+            }, 600);
+        }
+
+        function openCreateSpaceModal(kind) {
+            if (!me) return;
+            creatingSpaceKind = kind === 'group' ? 'group' : 'channel';
+            tempSpaceAvatar = null;
+            const isCh = creatingSpaceKind === 'channel';
+            const defaultIcon = isCh ? '📢' : '👥';
+
+            const pfPrev = document.getElementById('space-pf-preview');
+            pfPrev.style.background = getColor(me.username + '_' + creatingSpaceKind);
+            pfPrev.innerHTML = defaultIcon;
+            document.getElementById('space-pf-input').value = '';
+
+            document.getElementById('space-modal-title').textContent = isCh ? 'Create New Channel' : 'Create New Group';
+            document.getElementById('space-modal-desc').textContent = isCh
+                ? 'Channel ပုံရွေးပြီး Channel အသစ် ဖန်တီးပါ'
+                : 'Group ပုံရွေးပြီး Group အသစ် ဖန်တီးပါ';
+            document.getElementById('space-name-label').textContent = isCh ? 'Channel Name' : 'Group Name';
+            document.getElementById('space-name-input').value = '';
+            document.getElementById('space-handle-input').value = '';
+            document.getElementById('space-about-input').value = '';
+            document.getElementById('space-error').textContent = '';
+            document.getElementById('space-create-btn').textContent = isCh ? 'CREATE CHANNEL' : 'CREATE GROUP';
+            document.getElementById('create-space-modal').style.display = 'flex';
+        }
+
+        function closeCreateSpaceModal() {
+            document.getElementById('create-space-modal').style.display = 'none';
+        }
+
+        function submitCreateSpace() {
+            if (!me) return;
+            const nameVal = document.getElementById('space-name-input').value.trim();
+            const handleVal = document.getElementById('space-handle-input').value.trim().toLowerCase().replace(/^@/, '');
+            const aboutVal = document.getElementById('space-about-input').value.trim();
+            const errEl = document.getElementById('space-error');
+
+            if (!nameVal) {
+                errEl.textContent = 'Name ထည့်သွင်းပါ';
+                return;
+            }
+            if (!/^[a-z0-9_]{3,22}$/.test(handleVal)) {
+                errEl.textContent = 'Username handle သည် အင်္ဂလိပ်စာလုံးအသေး၊ ဂဏန်း သို့မဟုတ် _ (၃ လုံးမှ ၂၂ လုံး) ဖြစ်ရပါမည်';
+                return;
+            }
+
+            const users = getStore(KEY_USERS, {});
+            const spaces = getStore(KEY_SPACES, {});
+            if (users[handleVal] || spaces[handleVal]) {
+                errEl.textContent = `@${handleVal} ကို အသုံးပြုပြီးသား ဖြစ်နေပါသည်`;
+                return;
+            }
+
+            const isOwner = isOwnerAccount(me);
+            const initialSubs = isOwner ? 10000 : 1;
+            const newSpace = {
+                handle: handleVal,
+                kind: creatingSpaceKind,
+                name: nameVal,
+                about: aboutVal || (creatingSpaceKind === 'channel' ? 'Public Channel' : 'Community Group'),
+                owner: me.username,
+                isOwnerCreated: isOwner,
+                avatar: tempSpaceAvatar || null,
+                subscribers: initialSubs,
+                members: [me.username],
+                markStyle: isOwner ? 'blue' : null,
+                createdAt: Date.now()
+            };
+
+            spaces[handleVal] = newSpace;
+            setStore(KEY_SPACES, spaces);
+
+            const now = Date.now();
+            const roomId = getSpaceRoomId(handleVal);
+            const allMsgs = getStore(KEY_MSGS, {});
+            const introMsg = `${creatingSpaceKind === 'channel' ? '📢 Channel' : '👥 Group'} "${nameVal}" (@${handleVal}) ကို ဖန်တီးပြီးပါပြီ!`;
+            allMsgs[roomId] = [{
+                sender: me.username,
+                text: introMsg,
+                timestamp: now,
+                reactions: isOwner ? { '⭐': 16700 } : {},
+                userReactions: {}
+            }];
+            setStore(KEY_MSGS, allMsgs);
+
+            const allChats = getStore(KEY_CHATS, {});
+            if (!allChats[me.username]) allChats[me.username] = {};
+            allChats[me.username][handleVal] = {
+                peer: handleVal,
+                isSpace: true,
+                lastMsg: introMsg,
+                timestamp: now
+            };
+            setStore(KEY_CHATS, allChats);
+
+            closeCreateSpaceModal();
+            renderSidebar();
+            openDirectChat(handleVal);
+        }
+
+        function toggleJoinSpace(handle) {
+            if (!me || !handle) return;
+            const spaces = getStore(KEY_SPACES, {});
+            const sp = spaces[handle];
+            if (!sp) return;
+
+            if (!Array.isArray(sp.members)) sp.members = [sp.owner];
+
+            const isCreator = sp.owner === me.username;
+            const alreadyMember = sp.members.includes(me.username);
+
+            if (isCreator && !isOwnerAccount(me)) {
+                alert('သင်ကိုယ်တိုင် ဖန်တီးထားသော Channel / Group ဖြစ်ပါသည်။');
+                return;
+            }
+
+            if (alreadyMember && !isOwnerAccount(me)) {
+                sp.members = sp.members.filter(u => u !== me.username);
+                sp.subscribers = Math.max(0, (Number(sp.subscribers) || 1) - 1);
+            } else if (!alreadyMember) {
+                sp.members.push(me.username);
+                sp.subscribers = (Number(sp.subscribers) || 0) + 1;
+            }
+
+            spaces[handle] = sp;
+            setStore(KEY_SPACES, spaces);
+
+            const allChats = getStore(KEY_CHATS, {});
+            if (!allChats[me.username]) allChats[me.username] = {};
+            if (!allChats[me.username][handle]) {
+                allChats[me.username][handle] = {
+                    peer: handle,
+                    isSpace: true,
+                    lastMsg: sp.about || '@' + handle,
+                    timestamp: Date.now()
+                };
+                setStore(KEY_CHATS, allChats);
+            }
+
+            renderSidebar();
+            if (activePeer === handle) {
+                openDirectChat(handle);
+            }
+        }
+
+        let editingSpaceHandle = null;
+
+        function openSpaceSettingsModal(handle) {
+            if (!me || !isOwnerAccount(me)) {
+                alert('👑 ဤလုပ်ဆောင်ချက်မှာ Owner Only သီးသန့် ဖြစ်ပါသည်!');
+                return;
+            }
+            const spaces = getStore(KEY_SPACES, {});
+            const sp = spaces[handle];
+            if (!sp) return;
+
+            editingSpaceHandle = handle;
+            tempSpaceEditAvatar = sp.avatar || null;
+            tempSpaceMark = VALID_COLORS.includes(sp.markStyle) ? sp.markStyle : 'blue';
+
+            const pfPrev = document.getElementById('space-cfg-pf-preview');
+            pfPrev.style.background = getColor(sp.handle);
+            pfPrev.innerHTML = renderAvatarInner(sp, sp.kind === 'channel' ? '📢' : '👥');
+            document.getElementById('space-edit-pf-input').value = '';
+
+            document.getElementById('space-cfg-title').textContent = `👑 Owner Control • ${sp.name}`;
+            document.getElementById('space-cfg-owner-info').textContent = `Created by @${sp.owner || OWNER_USERNAME} • လက်ရှိ: ${formatCompactNumber(sp.subscribers || 0)}`;
+            document.getElementById('space-cfg-subs').value = Number(sp.subscribers || 0);
+            document.getElementById('space-cfg-error').textContent = '';
+
+            document.querySelectorAll('#space-mark-grid .mark-choice').forEach(el => {
+                const m = el.getAttribute('data-smark');
+                el.classList.toggle('selected', tempSpaceMark === m);
+                el.classList.remove('locked');
+            });
+
+            document.getElementById('space-settings-modal').style.display = 'flex';
+        }
+
+        function closeSpaceSettingsModal() {
+            document.getElementById('space-settings-modal').style.display = 'none';
+            editingSpaceHandle = null;
+        }
+
+        function quickBoostSubs(amount) {
+            const inp = document.getElementById('space-cfg-subs');
+            const current = parseInt(inp.value, 10) || 0;
+            inp.value = Math.max(0, current + Number(amount || 0));
+        }
+
+        function selectSpaceMark(markKey) {
+            if (!me || !isOwnerAccount(me)) return;
+            if (!VALID_COLORS.includes(markKey)) return;
+            tempSpaceMark = markKey;
+            document.querySelectorAll('#space-mark-grid .mark-choice').forEach(el => {
+                el.classList.toggle('selected', el.getAttribute('data-smark') === markKey);
+            });
+        }
+
+        function saveSpaceOwnerSettings() {
+            if (!me || !isOwnerAccount(me) || !editingSpaceHandle) return;
+            const rawSubs = parseInt(document.getElementById('space-cfg-subs').value, 10);
+            const errEl = document.getElementById('space-cfg-error');
+            if (isNaN(rawSubs) || rawSubs < 0) {
+                errEl.textContent = 'Subscriber / Member အရေအတွက် မှန်ကန်စွာ ထည့်ပါ';
+                return;
+            }
+
+            const spaces = getStore(KEY_SPACES, {});
+            if (!spaces[editingSpaceHandle]) return;
+
+            spaces[editingSpaceHandle].avatar = tempSpaceEditAvatar;
+            spaces[editingSpaceHandle].subscribers = rawSubs;
+            spaces[editingSpaceHandle].markStyle = tempSpaceMark;
+            setStore(KEY_SPACES, spaces);
+
+            const targetHandle = editingSpaceHandle;
+            closeSpaceSettingsModal();
+            renderSidebar();
+            if (activePeer === targetHandle) {
+                openDirectChat(targetHandle);
+            }
+        }
+
+        function deleteSpaceAsOwner() {
+            if (!me || !isOwnerAccount(me) || !editingSpaceHandle) return;
+            const handle = editingSpaceHandle;
+            if (!confirm(`@${handle} ကို Owner ပိုင်ခွင့်ဖြင့် အပြီးဖျက်မည်လား?`)) return;
+
+            const spaces = getStore(KEY_SPACES, {});
+            delete spaces[handle];
+            setStore(KEY_SPACES, spaces);
+
+            const allChats = getStore(KEY_CHATS, {});
+            Object.keys(allChats).forEach(u => {
+                if (allChats[u] && allChats[u][handle]) {
+                    delete allChats[u][handle];
+                }
+            });
+            setStore(KEY_CHATS, allChats);
+
+            const allMsgs = getStore(KEY_MSGS, {});
+            delete allMsgs[getSpaceRoomId(handle)];
+            setStore(KEY_MSGS, allMsgs);
+
+            closeSpaceSettingsModal();
+            if (activePeer === handle) {
+                closeMobileChat();
+                document.getElementById('empty-state').style.display = 'block';
+                document.getElementById('chat-header').style.display = 'none';
+                document.getElementById('messages-box').style.display = 'none';
+                document.getElementById('composer').style.display = 'none';
+                document.getElementById('readonly-bar').style.display = 'none';
+            }
+            renderSidebar();
+        }
+
+        function updateMyUIProfile() {
+            if (!me) return;
+            const ownerMode = isOwnerAccount(me);
+            const premMode = isPremiumUser(me);
+            applyUserTheme(me);
+
+            const drawerAvatar = document.getElementById('drawer-avatar');
+            drawerAvatar.style.background = getColor(me.username);
+            drawerAvatar.className = 'drawer-avatar';
+            drawerAvatar.innerHTML = renderAvatarInner(me, me.name[0]);
+
+            document.getElementById('drawer-name').textContent = me.name;
+            document.getElementById('drawer-badge').innerHTML = renderUserMarkHtml(me);
+            document.getElementById('drawer-role').innerHTML = renderRoleTagHtml(me);
+            document.getElementById('drawer-username').textContent = '@' + me.username;
+            document.getElementById('drawer-userid').textContent = 'ID: ' + me.userId;
+            refreshStarBalanceUI();
+
+            const gmEl = document.getElementById('drawer-gmail');
+            gmEl.textContent = me.gmail ? `✉️ ${me.gmail}` : '✉️ Gmail မချိတ်ဆက်ရသေးပါ';
+
+            const bioEl = document.getElementById('drawer-bio');
+            bioEl.textContent = me.bio ? `"${me.bio}"` : '';
+
+            const premLabel = document.getElementById('drawer-premium-label');
+            if (ownerMode) {
+                premLabel.textContent = `OWNER • Generate /code (@premium_bot)`;
+            } else if (premMode) {
+                premLabel.textContent = `⭐ Telegram Premium Active`;
+            } else {
+                premLabel.textContent = `💎 Activate Premium (/redeem)`;
+            }
+        }
+
+        function initAppSession() {
+            document.getElementById('auth-screen').style.display = 'none';
+            updateMyUIProfile();
+
+            const users = getStore(KEY_USERS, {});
+            users[me.username] = {
+                ...me,
+                stars: isOwnerAccount(me) ? 999999 : (Number(me.stars) || 100),
+                online: true,
+                lastSeen: Date.now()
+            };
+            setStore(KEY_USERS, users);
+
+            const allChats = getStore(KEY_CHATS, {});
+            const allMsgs = getStore(KEY_MSGS, {});
+            const spaces = getStore(KEY_SPACES, {});
+            if (!allChats[me.username]) allChats[me.username] = {};
+
+            if (!allChats[me.username][me.username]) {
+                allChats[me.username][me.username] = {
+                    peer: me.username,
+                    lastMsg: 'Saved Messages',
+                    timestamp: Date.now() - 5000
+                };
+            }
+
+            Object.values(spaces).forEach(sp => {
+                if (!allChats[me.username][sp.handle]) {
+                    allChats[me.username][sp.handle] = {
+                        peer: sp.handle,
+                        isSpace: true,
+                        lastMsg: sp.about || 'Channel / Group',
+                        timestamp: sp.createdAt || (Date.now() - 4000)
+                    };
+                }
+                const sRoom = getSpaceRoomId(sp.handle);
+                if (!allMsgs[sRoom]) {
+                    allMsgs[sRoom] = [{
+                        sender: sp.owner || OWNER_USERNAME,
+                        text: `Welcome to ${sp.name} (@${sp.handle})!`,
+                        timestamp: sp.createdAt || (Date.now() - 4000),
+                        reactions: { '⭐': 16700 },
+                        userReactions: {}
+                    }];
+                }
+            });
+
+            if (!allChats[me.username]['premium_bot']) {
+                const premIntro = isOwnerAccount(me)
+                    ? `👑 Owner Premium Control (@premium_bot)\n\n• /code — Premium Redeem Code အသစ်ထုတ်ရန်\n• /codes — ထုတ်ထားသော Code စာရင်းကြည့်ရန်\n• /redeem CODE — Code အသုံးပြုရန်`
+                    : `💎 Telegram Premium Bot\n\nOwner ထံမှ ရရှိသော Code ဖြင့် Premium ဖွင့်ရန်:\n/redeem PREM-XXXX-XXXX\n\n⭐ Buy Stars မှ Star ဝယ်ပြီး Post များတွင် ⭐ Star Reaction ပေးနိုင်ပါသည်`;
+                allChats[me.username]['premium_bot'] = {
+                    peer: 'premium_bot',
+                    lastMsg: premIntro,
+                    timestamp: Date.now()
+                };
+                const rPrem = getRoomId(me.username, 'premium_bot');
+                if (!allMsgs[rPrem]) {
+                    allMsgs[rPrem] = [{ sender: 'premium_bot', text: premIntro, timestamp: Date.now(), reactions: { '⭐': 46700 }, userReactions: {} }];
+                }
+            }
+
+            if (me.username !== OWNER_USERNAME && !allChats[me.username][OWNER_USERNAME]) {
+                const ownerIntro = `Owner @Obito27891 Official Chat`;
+                allChats[me.username][OWNER_USERNAME] = {
+                    peer: OWNER_USERNAME,
+                    lastMsg: ownerIntro,
+                    timestamp: Date.now() - 500
+                };
+                const rOwn = getRoomId(me.username, OWNER_USERNAME);
+                if (!allMsgs[rOwn]) {
+                    allMsgs[rOwn] = [{ sender: OWNER_USERNAME, text: ownerIntro, timestamp: Date.now() - 500, reactions: {}, userReactions: {} }];
+                }
+            }
+
+            if (!allChats[me.username]['telegram']) {
+                const roleName = isOwnerAccount(me) ? 'OWNER' : (isPremiumUser(me) ? 'PREMIUM USER ⭐' : 'Standard User');
+                const welcomeText = `🎉 အကောင့်အချက်အလက်:\n• Name: ${me.name}\n• Username: @${me.username}\n• User ID: ${me.userId}\n• Gmail: ${me.gmail || 'Not linked'}\n• Status: ${roleName}`;
+                allChats[me.username]['telegram'] = {
+                    peer: 'telegram',
+                    lastMsg: welcomeText,
+                    timestamp: Date.now() - 1000
+                };
+                const r1 = getRoomId(me.username, 'telegram');
+                if (!allMsgs[r1]) {
+                    allMsgs[r1] = [{ sender: 'telegram', text: welcomeText, timestamp: Date.now() - 1000, reactions: {}, userReactions: {} }];
+                }
+            }
+
+            if (!allChats[me.username]['botfather']) {
+                const bfIntro = `🤖 I am BotFather. /newbot နှိပ်ပြီး Bot အသစ်ဖန်တီးနိုင်ပါတယ်။`;
+                allChats[me.username]['botfather'] = {
+                    peer: 'botfather',
+                    lastMsg: bfIntro,
+                    timestamp: Date.now() - 2000
+                };
+                const r2 = getRoomId(me.username, 'botfather');
+                if (!allMsgs[r2]) {
+                    allMsgs[r2] = [{ sender: 'botfather', text: bfIntro, timestamp: Date.now() - 2000, reactions: {}, userReactions: {} }];
+                }
+            }
+
+            if (!allChats[me.username]['tg_support']) {
+                const supIntro = `🛡️ Telegram Official Support မှ ကြိုဆိုပါတယ်။`;
+                allChats[me.username]['tg_support'] = {
+                    peer: 'tg_support',
+                    lastMsg: supIntro,
+                    timestamp: Date.now() - 3000
+                };
+                const r3 = getRoomId(me.username, 'tg_support');
+                if (!allMsgs[r3]) {
+                    allMsgs[r3] = [{ sender: 'tg_support', text: supIntro, timestamp: Date.now() - 3000, reactions: {}, userReactions: {} }];
+                }
+            }
+
+            setStore(KEY_CHATS, allChats);
+            setStore(KEY_MSGS, allMsgs);
+
+            renderSidebar();
+        }
+
+        function openEditProfile() {
+            if (!me) return;
+            const ownerMode = isOwnerAccount(me);
+            const premMode = isPremiumUser(me);
+            tempEditAvatar = me.avatar || null;
+            tempSelectedMark = VALID_COLORS.includes(me.markStyle) ? me.markStyle : 'gold';
+            tempSelectedTheme = VALID_THEMES.includes(me.chatTheme) ? me.chatTheme : 'default';
+
+            document.getElementById('edit-user-id-pill').textContent = `User ID: ${me.userId} 📋`;
+            const preview = document.getElementById('edit-pf-preview');
+            preview.style.background = getColor(me.username);
+            preview.className = 'pf-preview';
+            preview.innerHTML = renderAvatarInner(me, me.name[0]);
+
+            document.getElementById('edit-name').value = me.name;
+            document.getElementById('edit-username').value = me.username;
+            document.getElementById('edit-gmail').value = me.gmail || '';
+
+            const bioInput = document.getElementById('edit-bio');
+            bioInput.value = me.bio || '';
+            bioInput.disabled = false;
+            document.getElementById('bio-lock-label').textContent = ownerMode ? '👑 Owner Bio' : (premMode ? '⭐ Premium Bio' : 'Profile Bio');
+
+            const emojiSelect = document.getElementById('edit-emoji-status');
+            emojiSelect.value = me.emojiStatus || '';
+            emojiSelect.disabled = !premMode;
+            document.getElementById('prem-status-label').textContent = premMode ? '⭐ UNLOCKED' : '🔒 PREMIUM ONLY';
+            document.getElementById('prem-theme-label').textContent = premMode ? '⭐ UNLOCKED' : '🔒 PREMIUM ONLY';
+
+            document.querySelectorAll('#theme-grid .mark-choice').forEach(el => {
+                const th = el.getAttribute('data-theme');
+                el.classList.toggle('selected', tempSelectedTheme === th);
+                el.classList.toggle('locked', !premMode && th !== 'default');
+            });
+
+            document.getElementById('mark-lock-label').textContent = ownerMode ? '👑 OWNER ONLY' : '🔒 OWNER ONLY';
+            document.querySelectorAll('#mark-grid .mark-choice').forEach(el => {
+                const mType = el.getAttribute('data-mark');
+                el.classList.toggle('selected', ownerMode && tempSelectedMark === mType);
+                el.classList.toggle('locked', !ownerMode);
+            });
+
+            document.getElementById('edit-error').textContent = '';
+            document.getElementById('remove-pf-btn').style.display = tempEditAvatar ? 'block' : 'none';
+
+            document.getElementById('edit-profile-modal').style.display = 'flex';
+        }
+
+        function closeEditProfile() {
+            document.getElementById('edit-profile-modal').style.display = 'none';
+        }
+
+        function selectChatTheme(themeKey) {
+            if (!me) return;
+            if (!isPremiumUser(me) && themeKey !== 'default') {
+                document.getElementById('edit-error').textContent = 'Chat Bubble Themes များမှာ Premium User များအတွက် ဖြစ်ပါသည်! (@premium_bot တွင် /redeem လုပ်ပါ)';
+                return;
+            }
+            if (!VALID_THEMES.includes(themeKey)) return;
+            document.getElementById('edit-error').textContent = '';
+            tempSelectedTheme = themeKey;
+            document.querySelectorAll('#theme-grid .mark-choice').forEach(el => {
+                el.classList.toggle('selected', el.getAttribute('data-theme') === themeKey);
+            });
+        }
+
+        function selectMarkStyle(markKey) {
+            if (!me || !isOwnerAccount(me)) {
+                document.getElementById('edit-error').textContent = 'Color Mark များမှာ Owner Only သီးသန့် ဖြစ်ပါသည်!';
+                return;
+            }
+            if (!VALID_COLORS.includes(markKey)) return;
+            document.getElementById('edit-error').textContent = '';
+            tempSelectedMark = markKey;
+            document.querySelectorAll('#mark-grid .mark-choice').forEach(el => {
+                el.classList.toggle('selected', el.getAttribute('data-mark') === markKey);
+            });
+        }
+
+        function removeProfilePhoto() {
+            tempEditAvatar = null;
+            const nameVal = document.getElementById('edit-name').value.trim() || me.name;
+            const preview = document.getElementById('edit-pf-preview');
+            preview.innerHTML = escapeHtml(nameVal[0]);
+            document.getElementById('remove-pf-btn').style.display = 'none';
+        }
+
+        function saveProfileChanges() {
+            if (!me) return;
+            const ownerMode = isOwnerAccount(me);
+            const premMode = isPremiumUser(me);
+            const newName = document.getElementById('edit-name').value.trim();
+            const newUsername = document.getElementById('edit-username').value.trim().toLowerCase().replace(/^@/, '');
+            const newGmail = document.getElementById('edit-gmail').value.trim().toLowerCase();
+            const newBio = document.getElementById('edit-bio').value.trim();
+            const newEmojiStatus = premMode ? document.getElementById('edit-emoji-status').value : '';
+            const errorEl = document.getElementById('edit-error');
+
+            if (!newName) {
+                errorEl.textContent = 'Account Name ထည့်သွင်းပေးပါ';
+                return;
+            }
+            if (!/^[a-z0-9_]{3,20}$/.test(newUsername)) {
+                errorEl.textContent = 'Username သည် အင်္ဂလိပ်စာလုံးအသေး၊ ဂဏန်း သို့မဟုတ် _ (၃ လုံးမှ ၂၀ လုံး) ဖြစ်ရပါမည်';
+                return;
+            }
+            if (newGmail && !isValidGmail(newGmail)) {
+                errorEl.textContent = 'မှန်ကန်သော Gmail (@gmail.com) ထည့်သွင်းပါ';
+                return;
+            }
+
+            const users = getStore(KEY_USERS, {});
+            const spaces = getStore(KEY_SPACES, {});
+            const oldUsername = me.username;
+
+            if (newUsername !== oldUsername && (users[newUsername] || spaces[newUsername])) {
+                errorEl.textContent = `@${newUsername} ကို တခြားသူ ယူထားပြီးပါပြီ။ တခြား username ရွေးပါ။`;
+                return;
+            }
+
+            const updatedUser = {
+                ...me,
+                username: newUsername,
+                name: newName,
+                gmail: newGmail,
+                bio: newBio,
+                avatar: tempEditAvatar,
+                emojiStatus: newEmojiStatus,
+                chatTheme: premMode ? tempSelectedTheme : 'default',
+                markStyle: ownerMode ? tempSelectedMark : null,
+                online: true,
+                lastSeen: Date.now()
+            };
+
+            if (newUsername !== oldUsername) {
+                delete users[oldUsername];
+                users[newUsername] = updatedUser;
+                setStore(KEY_USERS, users);
+
+                if (getBoundDeviceUsername() === oldUsername) {
+                    setBoundDeviceUsername(newUsername);
+                }
+
+                const allChats = getStore(KEY_CHATS, {});
+                const myOldChats = allChats[oldUsername] || {};
+                const myNewChats = {};
+
+                Object.keys(myOldChats).forEach(peerKey => {
+                    if (peerKey === oldUsername) {
+                        myNewChats[newUsername] = { ...myOldChats[peerKey], peer: newUsername };
+                    } else {
+                        myNewChats[peerKey] = myOldChats[peerKey];
+                    }
+                });
+                delete allChats[oldUsername];
+                allChats[newUsername] = myNewChats;
+
+                Object.keys(allChats).forEach(otherUser => {
+                    if (otherUser !== newUsername && allChats[otherUser][oldUsername]) {
+                        allChats[otherUser][newUsername] = {
+                            ...allChats[otherUser][oldUsername],
+                            peer: newUsername
+                        };
+                        delete allChats[otherUser][oldUsername];
+                    }
+                });
+                setStore(KEY_CHATS, allChats);
+
+                const allMsgs = getStore(KEY_MSGS, {});
+                const newMsgs = {};
+                Object.keys(allMsgs).forEach(roomKey => {
+                    const parts = roomKey.split('__');
+                    if (parts.length === 2 && parts.includes(oldUsername)) {
+                        const otherPart = parts[0] === oldUsername ? (parts[1] === oldUsername ? newUsername : parts[1]) : parts[0];
+                        const newRoomKey = getRoomId(newUsername, otherPart);
+                        newMsgs[newRoomKey] = allMsgs[roomKey].map(m => ({
+                            ...m,
+                            sender: m.sender === oldUsername ? newUsername : m.sender
+                        }));
+                    } else {
+                        newMsgs[roomKey] = allMsgs[roomKey];
+                    }
+                });
+                setStore(KEY_MSGS, newMsgs);
+
+                if (activePeer === oldUsername) {
+                    activePeer = newUsername;
+                }
+            } else {
+                users[newUsername] = updatedUser;
+                setStore(KEY_USERS, users);
+            }
+
+            me = updatedUser;
+            setStore(KEY_ACTIVE_ME, me);
+
+            updateMyUIProfile();
+            renderSidebar();
+            if (activePeer) openDirectChat(activePeer);
+            closeEditProfile();
+        }
+
+        window.addEventListener('storage', (e) => {
+            if (!me) return;
+            if (e.key === KEY_USERS) {
+                const users = getStore(KEY_USERS, {});
+                if (users[me.username]) {
+                    me = users[me.username];
+                    setStore(KEY_ACTIVE_ME, me);
+                    updateMyUIProfile();
+                }
+                renderSidebar();
+                updateActiveHeaderStatus();
+            }
+            if (e.key === KEY_CHATS || e.key === KEY_SPACES) {
+                renderSidebar();
+                updateActiveHeaderStatus();
+                if (activePeer) openDirectChat(activePeer);
+            }
+            if (e.key === KEY_MSGS && activePeer) {
+                renderMessages();
+            }
+        });
+
+        function renderSidebar() {
+            if (!me) return;
+            const listEl = document.getElementById('chat-list');
+            listEl.innerHTML = '';
+
+            const allUsers = getStore(KEY_USERS, {});
+            const allChats = getStore(KEY_CHATS, {});
+            const spaces = getStore(KEY_SPACES, {});
+            const myChats = allChats[me.username] || {};
+
+            const q = searchQuery.replace(/^@/, '').toLowerCase().trim();
+
+            if (q.length > 0) {
+                const title = document.createElement('div');
+                title.className = 'list-section-title';
+                title.textContent = 'Search Results (@username, Channels, GP)';
+                listEl.appendChild(title);
+
+                const spaceMatches = Object.values(spaces).filter(sp =>
+                    String(sp.handle || '').toLowerCase().includes(q) ||
+                    String(sp.name || '').toLowerCase().includes(q)
+                );
+
+                const userMatches = Object.values(allUsers).filter(u =>
+                    String(u.username || '').toLowerCase().includes(q) ||
+                    String(u.name || '').toLowerCase().includes(q) ||
+                    String(u.userId || '').toLowerCase().includes(q)
+                );
+
+                if (spaceMatches.length === 0 && userMatches.length === 0) {
+                    listEl.innerHTML += `<div style="padding:20px; text-align:center; color:var(--text-secondary); font-size:14px;">"@${escapeHtml(q)}" ကို ရှာမတွေ့ပါ</div>`;
+                    return;
+                }
+
+                spaceMatches.forEach(sp => {
+                    const badgeHtml = renderSpaceMarkHtml(sp);
+                    const tagHtml = renderSpaceTagHtml(sp);
+                    const joined = hasJoinedSpace(sp, me.username);
+                    const formattedSubs = formatCompactNumber(sp.subscribers || 0);
+                    const item = document.createElement('div');
+                    item.className = `chat-item ${activePeer === sp.handle ? 'active' : ''}`;
+                    item.onclick = () => {
+                        openDirectChat(sp.handle);
+                        clearSearch();
+                    };
+                    item.innerHTML = `
+                        <div class="avatar-wrap">
+                            <div class="avatar" style="background: ${getColor(sp.handle)}">
+                                ${renderAvatarInner(sp, sp.kind === 'channel' ? '📢' : '👥')}
+                            </div>
+                        </div>
+                        <div class="chat-meta">
+                            <div class="chat-top-row">
+                                <div class="chat-name-wrap">
+                                    <div class="chat-name">${escapeHtml(sp.name)}</div>
+                                    ${badgeHtml}
+                                    ${tagHtml}
+                                </div>
+                                <span class="chat-time">${joined ? 'Joined' : 'Join'}</span>
+                            </div>
+                            <div class="chat-bottom-row">
+                                <div class="username-tag">@${escapeHtml(sp.handle)} • ${formattedSubs} ${sp.kind === 'channel' ? 'subs' : 'members'}</div>
+                            </div>
+                        </div>
+                    `;
+                    listEl.appendChild(item);
+                });
+
+                userMatches.forEach(user => {
+                    const isSaved = user.username === me.username;
+                    const alreadyAdded = Boolean(myChats[user.username]);
+                    const badgeHtml = renderUserMarkHtml(user);
+                    const roleHtml = renderRoleTagHtml(user);
+
+                    const avatarContent = isSaved
+                        ? '🔖'
+                        : renderAvatarInner(user, (user.name || user.username || 'U')[0]);
+
+                    const item = document.createElement('div');
+                    item.className = `chat-item ${activePeer === user.username ? 'active' : ''}`;
+                    item.onclick = () => {
+                        openDirectChat(user.username);
+                        clearSearch();
+                    };
+
+                    item.innerHTML = `
+                        <div class="avatar-wrap">
+                            <div class="avatar" style="background: ${isSaved ? '#5288c1' : getColor(user.username)}">
+                                ${avatarContent}
+                            </div>
+                            <div class="online-dot ${user.online && !isSaved && !user.isBot ? 'show' : ''}"></div>
+                        </div>
+                        <div class="chat-meta">
+                            <div class="chat-top-row">
+                                <div class="chat-name-wrap">
+                                    <div class="chat-name">${isSaved ? 'Saved Messages' : escapeHtml(user.name)}</div>
+                                    ${badgeHtml}
+                                    ${roleHtml}
+                                </div>
+                                <span class="chat-time">${alreadyAdded ? 'Chat' : 'Message'}</span>
+                            </div>
+                            <div class="chat-bottom-row">
+                                <div class="username-tag">@${escapeHtml(user.username)} • ID: ${escapeHtml(String(user.userId || ''))}</div>
+                            </div>
+                        </div>
+                    `;
+                    listEl.appendChild(item);
+                });
+            } else {
+                const combinedMap = { ...myChats };
+                Object.values(spaces).forEach(sp => {
+                    if (!combinedMap[sp.handle]) {
+                        combinedMap[sp.handle] = {
+                            peer: sp.handle,
+                            isSpace: true,
+                            lastMsg: sp.about || ('@' + sp.handle),
+                            timestamp: sp.createdAt || 0
+                        };
+                    }
+                });
+
+                const chatEntries = Object.values(combinedMap).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+                chatEntries.forEach(chat => {
+                    const peerKey = chat.peer;
+                    const sp = spaces[peerKey];
+
+                    if (sp) {
+                        const badgeHtml = renderSpaceMarkHtml(sp);
+                        const tagHtml = renderSpaceTagHtml(sp);
+                        const timeStr = chat.timestamp
+                            ? new Date(chat.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                            : '';
+                        const safePreview = sanitizeVisibleText(chat.lastMsg || sp.about || '@' + sp.handle);
+
+                        const item = document.createElement('div');
+                        item.className = `chat-item ${activePeer === sp.handle ? 'active' : ''}`;
+                        item.onclick = () => openDirectChat(sp.handle);
+                        item.innerHTML = `
+                            <div class="avatar-wrap">
+                                <div class="avatar" style="background: ${getColor(sp.handle)}">
+                                    ${renderAvatarInner(sp, sp.kind === 'channel' ? '📢' : '👥')}
+                                </div>
+                            </div>
+                            <div class="chat-meta">
+                                <div class="chat-top-row">
+                                    <div class="chat-name-wrap">
+                                        <div class="chat-name">${escapeHtml(sp.name)}</div>
+                                        ${badgeHtml}
+                                        ${tagHtml}
+                                    </div>
+                                    <div class="chat-time">${timeStr}</div>
+                                </div>
+                                <div class="chat-bottom-row">
+                                    <div class="chat-preview">${escapeHtml(safePreview)}</div>
+                                </div>
+                            </div>
+                        `;
+                        listEl.appendChild(item);
+                        return;
+                    }
+
+                    const peerInfo = allUsers[peerKey] || { username: peerKey, name: peerKey, online: false, isBot: false, avatar: null };
+                    const isSaved = peerKey === me.username;
+                    const badgeHtml = renderUserMarkHtml(peerInfo);
+                    const roleHtml = renderRoleTagHtml(peerInfo);
+
+                    const avatarContent = isSaved
+                        ? '🔖'
+                        : renderAvatarInner(peerInfo, (peerInfo.name || peerKey)[0]);
+
+                    const timeStr = chat.timestamp
+                        ? new Date(chat.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                        : '';
+
+                    const safePreview = sanitizeVisibleText(chat.lastMsg || '@' + peerKey);
+
+                    const item = document.createElement('div');
+                    item.className = `chat-item ${activePeer === peerKey ? 'active' : ''}`;
+                    item.onclick = () => openDirectChat(peerKey);
+
+                    item.innerHTML = `
+                        <div class="avatar-wrap">
+                            <div class="avatar" style="background: ${isSaved ? '#5288c1' : getColor(peerKey)}">
+                                ${avatarContent}
+                            </div>
+                            <div class="online-dot ${peerInfo.online && !isSaved && !peerInfo.isBot ? 'show' : ''}"></div>
+                        </div>
+                        <div class="chat-meta">
+                            <div class="chat-top-row">
+                                <div class="chat-name-wrap">
+                                    <div class="chat-name">${isSaved ? 'Saved Messages' : escapeHtml(peerInfo.name)}</div>
+                                    ${badgeHtml}
+                                    ${roleHtml}
+                                </div>
+                                <div class="chat-time">${timeStr}</div>
+                            </div>
+                            <div class="chat-bottom-row">
+                                <div class="chat-preview">${escapeHtml(safePreview)}</div>
+                            </div>
+                        </div>
+                    `;
+                    listEl.appendChild(item);
+                });
+            }
+        }
+
+        function getSpaceRoomId(handle) {
+            return 'space__' + handle;
+        }
+
+        function getRoomId(u1, u2) {
+            const spaces = getStore(KEY_SPACES, {});
+            if (spaces[u1]) return getSpaceRoomId(u1);
+            if (spaces[u2]) return getSpaceRoomId(u2);
+            return [u1, u2].sort().join('__');
+        }
+
+        function openDirectChat(peerUsername) {
+            activePeer = peerUsername;
+            openPopoverMsgIdx = null;
+            document.body.classList.add('chat-open');
+
+            const allChats = getStore(KEY_CHATS, {});
+            const spaces = getStore(KEY_SPACES, {});
+            const allUsers = getStore(KEY_USERS, {});
+            if (!allChats[me.username]) allChats[me.username] = {};
+
+            const sp = spaces[peerUsername];
+
+            if (!allChats[me.username][peerUsername]) {
+                allChats[me.username][peerUsername] = {
+                    peer: peerUsername,
+                    isSpace: Boolean(sp),
+                    lastMsg: sp ? (sp.about || '') : ('@' + peerUsername),
+                    timestamp: Date.now()
+                };
+                setStore(KEY_CHATS, allChats);
+            }
+
+            document.getElementById('empty-state').style.display = 'none';
+            document.getElementById('chat-header').style.display = 'flex';
+            document.getElementById('messages-box').style.display = 'flex';
+
+            const composerEl = document.getElementById('composer');
+            const readonlyEl = document.getElementById('readonly-bar');
+            const msgInput = document.getElementById('msg-input');
+
+            const avatarEl = document.getElementById('active-avatar');
+            const activeNameEl = document.getElementById('active-name');
+            const badgeEl = document.getElementById('active-badge');
+            const roleEl = document.getElementById('active-role');
+            const actionsEl = document.getElementById('header-actions');
+            actionsEl.innerHTML = '';
+
+            if (sp) {
+                avatarEl.style.background = getColor(sp.handle);
+                avatarEl.className = 'avatar';
+                avatarEl.innerHTML = renderAvatarInner(sp, sp.kind === 'channel' ? '📢' : '👥');
+                activeNameEl.textContent = sp.name;
+                badgeEl.innerHTML = renderSpaceMarkHtml(sp);
+                roleEl.innerHTML = renderSpaceTagHtml(sp);
+
+                const joined = hasJoinedSpace(sp, me.username);
+                const isCreator = sp.owner === me.username;
+                const ownerMode = isOwnerAccount(me);
+
+                const joinBtn = document.createElement('button');
+                joinBtn.type = 'button';
+                joinBtn.className = `join-channel-btn ${joined ? 'joined' : ''}`;
+                joinBtn.textContent = joined ? (isCreator ? '✓ Owner' : '✓ Joined') : '+ Join';
+                joinBtn.onclick = (ev) => {
+                    ev.stopPropagation();
+                    toggleJoinSpace(sp.handle);
+                };
+                actionsEl.appendChild(joinBtn);
+
+                if (ownerMode) {
+                    const cfgBtn = document.createElement('button');
+                    cfgBtn.type = 'button';
+                    cfgBtn.className = 'owner-action-btn';
+                    cfgBtn.textContent = '👑 PF & Subs';
+                    cfgBtn.onclick = (ev) => {
+                        ev.stopPropagation();
+                        openSpaceSettingsModal(sp.handle);
+                    };
+                    actionsEl.appendChild(cfgBtn);
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'owner-del-btn';
+                    delBtn.textContent = '🗑️';
+                    delBtn.title = 'Delete Channel / Group (Owner)';
+                    delBtn.onclick = (ev) => {
+                        ev.stopPropagation();
+                        editingSpaceHandle = sp.handle;
+                        deleteSpaceAsOwner();
+                    };
+                    actionsEl.appendChild(delBtn);
+                }
+
+                renderQuickCommands(null);
+
+                const allowedToPost = canCurrentUserPostInSpace(sp);
+                if (allowedToPost) {
+                    composerEl.style.display = 'flex';
+                    readonlyEl.style.display = 'none';
+                    msgInput.disabled = false;
+                    msgInput.placeholder = sp.kind === 'group'
+                        ? `Write a message to ${sp.name} (@${sp.handle})...`
+                        : `Broadcast post to ${sp.name} (@${sp.handle})...`;
+                } else {
+                    composerEl.style.display = 'none';
+                    readonlyEl.style.display = 'flex';
+                    readonlyEl.innerHTML = joined
+                        ? `📢 <b>${escapeHtml(sp.name)}</b> ကို Join ပြီးပါပြီ။ စာကိုဖိပြီး ⭐ Star Reaction ပေးနိုင်ပါသည်။`
+                        : `📢 <b>${escapeHtml(sp.name)}</b> ကို ဝင်ရောက်ရန် <button type="button" class="bar-join-btn" onclick="toggleJoinSpace('${escapeHtml(sp.handle)}')">Join ${sp.kind === 'channel' ? 'Channel' : 'Group'}</button>`;
+                }
+            } else {
+                composerEl.style.display = 'flex';
+                readonlyEl.style.display = 'none';
+                msgInput.disabled = false;
+
+                const isSaved = peerUsername === me.username;
+                const peerInfo = allUsers[peerUsername] || { name: peerUsername, username: peerUsername, isBot: false, avatar: null };
+                avatarEl.style.background = isSaved ? '#5288c1' : getColor(peerUsername);
+                avatarEl.className = 'avatar';
+                avatarEl.innerHTML = isSaved ? '🔖' : renderAvatarInner(peerInfo, (peerInfo.name || peerUsername)[0]);
+                activeNameEl.textContent = isSaved ? 'Saved Messages' : peerInfo.name;
+                badgeEl.innerHTML = renderUserMarkHtml(peerInfo);
+                roleEl.innerHTML = renderRoleTagHtml(peerInfo);
+                renderQuickCommands(peerInfo);
+                msgInput.placeholder = `Write a message to @${peerUsername}...`;
+            }
+
+            renderPinnedBar();
+            updateActiveHeaderStatus();
+            renderSidebar();
+            renderMessages();
+        }
+
+        function openActiveInfo() {
+            if (!activePeer) return;
+            const spaces = getStore(KEY_SPACES, {});
+            if (spaces[activePeer] && isOwnerAccount(me)) {
+                openSpaceSettingsModal(activePeer);
+            }
+        }
+
+        function renderPinnedBar() {
+            const bar = document.getElementById('pinned-bar');
+            const textEl = document.getElementById('pinned-text');
+            if (!activePeer || !me) { bar.style.display = 'none'; return; }
+            const roomId = getRoomId(me.username, activePeer);
+            const pin = pinnedMessages[roomId];
+            if (pin) {
+                textEl.textContent = `📌 Pinned: ${sanitizeVisibleText(pin)}`;
+                bar.style.display = 'flex';
+            } else {
+                bar.style.display = 'none';
+            }
+        }
+
+        function pinMessageText(text) {
+            if (!me) return;
+            const roomId = getRoomId(me.username, activePeer);
+            pinnedMessages[roomId] = sanitizeVisibleText(text || '📷 Photo');
+            setStore('tg_perm_pinned_v23', pinnedMessages);
+            openPopoverMsgIdx = null;
+            renderPinnedBar();
+            renderMessages();
+        }
+
+        function unpinMessage() {
+            const roomId = getRoomId(me.username, activePeer);
+            delete pinnedMessages[roomId];
+            setStore('tg_perm_pinned_v23', pinnedMessages);
+            renderPinnedBar();
+        }
+
+        function renderQuickCommands(peerInfo) {
+            const bar = document.getElementById('quick-commands');
+            bar.innerHTML = '';
+
+            if (!peerInfo || !peerInfo.isBot) {
+                bar.style.display = 'none';
+                return;
+            }
+
+            let cmds = [];
+            if (peerInfo.username === 'premium_bot') {
+                cmds = isOwnerAccount(me)
+                    ? ['/code', '/codes', '/status', '/perks']
+                    : ['/start', '/perks', '/status', '/redeem '];
+            } else if (peerInfo.username === 'botfather') {
+                cmds = ['/start', '/newbot', '/mybots', '/help', '/cancel'];
+            } else if (peerInfo.username === 'tg_support') {
+                cmds = ['Star ဘယ်လိုဝယ်မလဲ', 'Premium Code ဘယ်လိုယူမလဲ', 'ကျွန်တော့် ID'];
+            } else if (peerInfo.username === 'telegram') {
+                cmds = ['/status', 'My Account Info'];
+            } else {
+                cmds = ['/start', '/help', 'Hello!'];
+            }
+
+            bar.style.display = 'flex';
+            cmds.forEach(cmd => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'cmd-chip';
+                btn.textContent = cmd.trim();
+                btn.onclick = () => {
+                    if (cmd.endsWith(' ')) {
+                        const inp = document.getElementById('msg-input');
+                        inp.value = cmd;
+                        inp.focus();
+                    } else {
+                        sendTextDirectly(cmd);
+                    }
+                };
+                bar.appendChild(btn);
+            });
+        }
+
+        function updateActiveHeaderStatus() {
+            if (!activePeer || !me) return;
+            const statusEl = document.getElementById('active-status');
+            const spaces = getStore(KEY_SPACES, {});
+            const sp = spaces[activePeer];
+
+            if (sp) {
+                const subsCompact = formatCompactNumber(sp.subscribers || 0);
+                const unit = sp.kind === 'channel' ? 'subscribers' : 'members';
+                const ownerTxt = sp.owner ? ` • by @${sp.owner}` : '';
+                statusEl.textContent = `${subsCompact} ${unit}${ownerTxt}`;
+                statusEl.className = 'header-status online';
+                return;
+            }
+
+            if (activePeer === me.username) {
+                statusEl.textContent = `ID: ${me.userId}${isPremiumUser(me) ? ' • Premium ⭐' : ''}`;
+                statusEl.className = 'header-status';
+                return;
+            }
+
+            const allUsers = getStore(KEY_USERS, {});
+            const peerInfo = allUsers[activePeer];
+
+            if (peerInfo && peerInfo.isBot) {
+                statusEl.textContent = isOfficialBot(peerInfo) ? 'official bot • verified' : 'bot';
+                statusEl.className = 'header-status online';
+            } else if (peerInfo && peerInfo.online) {
+                const premTxt = isPremiumUser(peerInfo) ? ' • Premium ⭐' : '';
+                statusEl.textContent = `online • @${peerInfo.username}${premTxt}`;
+                statusEl.className = 'header-status online';
+            } else if (peerInfo && peerInfo.lastSeen) {
+                const time = new Date(peerInfo.lastSeen).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                statusEl.textContent = `@${peerInfo.username} • last seen ${time}`;
+                statusEl.className = 'header-status';
+            } else {
+                statusEl.textContent = `@${activePeer}`;
+                statusEl.className = 'header-status';
+            }
+        }
+
+        function toggleReactionPopover(msgIndex) {
+            openPopoverMsgIdx = (openPopoverMsgIdx === msgIndex) ? null : msgIndex;
+            renderMessages();
+        }
+
+        function closeAllReactionPopovers() {
+            if (openPopoverMsgIdx !== null) {
+                openPopoverMsgIdx = null;
+                renderMessages();
+            }
+        }
+
+        function addReactionToMessage(msgIndex, emoji) {
+            if (!activePeer || !me) return;
+            const roomId = getRoomId(me.username, activePeer);
+            const allMsgs = getStore(KEY_MSGS, {});
+            const msgs = allMsgs[roomId] || [];
+            if (!msgs[msgIndex]) return;
+
+            const msg = msgs[msgIndex];
+            if (!msg.reactions) msg.reactions = {};
+            if (!msg.userReactions) msg.userReactions = {};
+
+            const users = getStore(KEY_USERS, {});
+            const ownerMode = isOwnerAccount(me);
+
+            if (emoji === '⭐') {
+                if (ownerMode) {
+                    msg.reactions['⭐'] = (Number(msg.reactions['⭐']) || 0) + 100;
+                    msg.userReactions[me.username] = '⭐';
+                } else {
+                    const currentStars = Number(me.stars) || 0;
+                    if (currentStars <= 0) {
+                        openPopoverMsgIdx = null;
+                        renderMessages();
+                        alert('⭐ Star လက်ကျန် မရှိပါ! Menu (☰) > Buy Stars မှ Star ဝယ်ယူပြီး ပေးနိုင်ပါသည်။');
+                        return;
+                    }
+                    me.stars = currentStars - 1;
+                    users[me.username] = me;
+                    setStore(KEY_USERS, users);
+                    setStore(KEY_ACTIVE_ME, me);
+                    refreshStarBalanceUI();
+
+                    msg.reactions['⭐'] = (Number(msg.reactions['⭐']) || 0) + 1;
+                    msg.userReactions[me.username] = '⭐';
+                }
+            } else {
+                if (ownerMode) {
+                    msg.reactions[emoji] = (Number(msg.reactions[emoji]) || 0) + 25;
+                    msg.userReactions[me.username] = emoji;
+                } else {
+                    const prevEmoji = msg.userReactions[me.username];
+                    if (prevEmoji === emoji) {
+                        msg.reactions[emoji] = Math.max(0, (Number(msg.reactions[emoji]) || 0) - 1);
+                        if (msg.reactions[emoji] === 0) delete msg.reactions[emoji];
+                        delete msg.userReactions[me.username];
+                    } else {
+                        if (prevEmoji && prevEmoji !== '⭐' && msg.reactions[prevEmoji] !== undefined) {
+                            msg.reactions[prevEmoji] = Math.max(0, (Number(msg.reactions[prevEmoji]) || 0) - 1);
+                            if (msg.reactions[prevEmoji] === 0) delete msg.reactions[prevEmoji];
+                        }
+                        msg.reactions[emoji] = (Number(msg.reactions[emoji]) || 0) + 1;
+                        msg.userReactions[me.username] = emoji;
+                    }
+                }
+            }
+
+            allMsgs[roomId] = msgs;
+            setStore(KEY_MSGS, allMsgs);
+            openPopoverMsgIdx = null;
+            renderMessages();
+        }
+
+        function attachPressHandlers(bubbleEl, msgIdx) {
+            let pressTimer = null;
+            let didLongPress = false;
+
+            const startPress = () => {
+                didLongPress = false;
+                pressTimer = setTimeout(() => {
+                    didLongPress = true;
+                    toggleReactionPopover(msgIdx);
+                }, 320);
+            };
+
+            const cancelPress = () => {
+                if (pressTimer) {
+                    clearTimeout(pressTimer);
+                    pressTimer = null;
+                }
+            };
+
+            bubbleEl.addEventListener('touchstart', startPress, { passive: true });
+            bubbleEl.addEventListener('touchend', cancelPress);
+            bubbleEl.addEventListener('touchmove', cancelPress);
+            bubbleEl.addEventListener('mousedown', startPress);
+            bubbleEl.addEventListener('mouseup', cancelPress);
+            bubbleEl.addEventListener('mouseleave', cancelPress);
+
+            bubbleEl.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                toggleReactionPopover(msgIdx);
+            });
+
+            bubbleEl.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (!didLongPress) {
+                    toggleReactionPopover(msgIdx);
+                }
+            });
+        }
+
+        function renderMessages() {
+            if (!activePeer || !me) return;
+            const box = document.getElementById('messages-box');
+            box.innerHTML = '';
+
+            const roomId = getRoomId(me.username, activePeer);
+            const allMsgs = getStore(KEY_MSGS, {});
+            const allUsers = getStore(KEY_USERS, {});
+            const msgs = allMsgs[roomId] || [];
+            const spaces = getStore(KEY_SPACES, {});
+            const sp = spaces[activePeer];
+            const ownerMode = isOwnerAccount(me);
+
+            msgs.forEach((msg, idx) => {
+                const isMe = msg.sender === me.username;
+                const time = new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const displayText = sanitizeVisibleText(msg.text || '');
+                const reactions = msg.reactions || {};
+                const userReactions = msg.userReactions || {};
+                const myChosenEmoji = userReactions[me.username] || null;
+                const senderObj = allUsers[msg.sender] || { name: msg.sender, username: msg.sender };
+                const isPopoverOpen = openPopoverMsgIdx === idx;
+
+                const row = document.createElement('div');
+                row.className = `msg-row ${(isMe || (sp && sp.kind === 'channel')) ? 'out' : 'in'}`;
+
+                if (sp && sp.kind === 'group' && !isMe) {
+                    const senderLbl = document.createElement('div');
+                    senderLbl.className = 'sender-label';
+                    senderLbl.innerHTML = `${escapeHtml(senderObj.name)} ${renderUserMarkHtml(senderObj)}`;
+                    row.appendChild(senderLbl);
+                }
+
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
+                bubble.title = '⭐ Star Reaction ပေးရန် ဖိထားပါ (သို့) နှိပ်ပါ';
+
+                if (msg.image) {
+                    const imgEl = document.createElement('img');
+                    imgEl.className = 'msg-photo-img';
+                    imgEl.src = msg.image;
+                    imgEl.alt = 'Sent Photo';
+                    imgEl.onclick = (ev) => {
+                        ev.stopPropagation();
+                        openPhotoLightbox(msg.image);
+                    };
+                    bubble.appendChild(imgEl);
+                }
+
+                if (displayText) {
+                    const textSpan = document.createElement('span');
+                    textSpan.className = 'msg-text-content';
+                    textSpan.textContent = displayText;
+                    bubble.appendChild(textSpan);
+                }
+
+                const metaSpan = document.createElement('span');
+                metaSpan.className = 'bubble-meta';
+                metaSpan.innerHTML = `${time}${isMe ? '<span class="ticks">✓✓</span>' : ''}`;
+                bubble.appendChild(metaSpan);
+
+                attachPressHandlers(bubble, idx);
+                row.appendChild(bubble);
+
+                const activeReacts = Object.entries(reactions)
+                    .filter(([, cnt]) => Number(cnt) > 0)
+                    .sort((a, b) => (a[0] === '⭐' ? -1 : b[0] === '⭐' ? 1 : 0));
+
+                if (activeReacts.length > 0) {
+                    const reactBar = document.createElement('div');
+                    reactBar.className = 'reactions-bar';
+                    reactBar.innerHTML = activeReacts.map(([emo, cnt]) => {
+                        const isMine = myChosenEmoji === emo;
+                        const isStar = emo === '⭐';
+                        const chipTitle = isStar
+                            ? (ownerMode ? 'Owner Star Reaction (+100 ⭐)' : 'Star ထပ်ပေးရန် နှိပ်ပါ (-1 ⭐)')
+                            : (isMine ? 'သင်ပေးထားသော Reaction' : 'Reaction ပေးရန် နှိပ်ပါ');
+
+                        const iconHtml = isStar
+                            ? `<span class="star-pill-icon">${getGoldenStarSvg()}</span>`
+                            : `<span>${emo}</span>`;
+
+                        return `<span class="reaction-chip ${isStar ? 'star-reaction-chip' : ''} ${isMine ? 'my-reacted' : ''} ${ownerMode ? 'owner-boost' : ''}" title="${chipTitle}" onclick="event.stopPropagation(); addReactionToMessage(${idx}, '${emo}')">${iconHtml}<b>${formatCompactNumber(cnt)}</b></span>`;
+                    }).join('');
+                    row.appendChild(reactBar);
+                }
+
+                const popover = document.createElement('div');
+                popover.className = `msg-context-popover ${isPopoverOpen ? 'open' : ''}`;
+                popover.onclick = (ev) => ev.stopPropagation();
+                popover.innerHTML = `
+                    ${REACTION_EMOJIS.map(emo => {
+                        const isStar = emo === '⭐';
+                        const btnInner = isStar
+                            ? `<span class="star-pill-icon">${getGoldenStarSvg()}</span>`
+                            : emo;
+                        return `<button type="button" class="react-emoji-btn ${isStar ? 'star-btn' : ''} ${myChosenEmoji === emo ? 'active-emo' : ''}" title="${isStar ? 'Give 1 ⭐ Star' : emo}" onclick="addReactionToMessage(${idx}, '${emo}')">${btnInner}</button>`;
+                    }).join('')}
+                    <span class="popover-divider"></span>
+                    <button type="button" class="popover-pin-btn" onclick="pinMessageText(${JSON.stringify(displayText || '📷 Photo')})">📌 Pin</button>
+                `;
+                row.appendChild(popover);
+
+                box.appendChild(row);
+            });
+
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function sendMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('msg-input');
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = '';
+            sendTextDirectly(text);
+        }
+
+        function sendTextDirectly(text) {
+            if (!text || !activePeer || !me) return;
+
+            const spaces = getStore(KEY_SPACES, {});
+            const sp = spaces[activePeer];
+            if (sp && !canCurrentUserPostInSpace(sp)) {
+                alert('📢 Channel တွင် ဖန်တီးသူ / Owner သာ စာပို့နိုင်ပါသည်။ Join နှိပ်ပြီး ကြည့်ရှုနိုင်ပါသည်။');
+                return;
+            }
+
+            const isSecretOwnerCmd = activePeer === 'premium_bot' && isOwnerSecretInput(text);
+            const storedText = isSecretOwnerCmd ? '[🔒 Secret Command Hidden]' : text;
+
+            const now = Date.now();
+            const roomId = getRoomId(me.username, activePeer);
+            const isSpace = Boolean(sp);
+
+            const allMsgs = getStore(KEY_MSGS, {});
+            if (!allMsgs[roomId]) allMsgs[roomId] = [];
+            allMsgs[roomId].push({
+                sender: me.username,
+                text: storedText,
+                timestamp: now,
+                reactions: {},
+                userReactions: {}
+            });
+            setStore(KEY_MSGS, allMsgs);
+
+            const allChats = getStore(KEY_CHATS, {});
+            if (!allChats[me.username]) allChats[me.username] = {};
+            allChats[me.username][activePeer] = {
+                peer: activePeer,
+                isSpace: isSpace,
+                lastMsg: storedText,
+                timestamp: now
+            };
+
+            if (!isSpace && activePeer !== me.username) {
+                if (!allChats[activePeer]) allChats[activePeer] = {};
+                allChats[activePeer][me.username] = {
+                    peer: me.username,
+                    lastMsg: storedText,
+                    timestamp: now
+                };
+            }
+            setStore(KEY_CHATS, allChats);
+
+            openPopoverMsgIdx = null;
+            updateActiveHeaderStatus();
+            renderSidebar();
+            renderMessages();
+
+            if (activePeer === OWNER_USERNAME && isOwnerAccount(me)) {
+                handleOwnerGrantCommand(text);
+            }
+
+            const allUsers = getStore(KEY_USERS, {});
+            const peerUser = allUsers[activePeer];
+            if (!isSpace && peerUser && peerUser.isBot) {
+                triggerBotReply(activePeer, text, isSecretOwnerCmd);
+            }
+        }
+
+        function handleOwnerGrantCommand(text) {
+            const parts = text.trim().split(/\s+/);
+            if (parts[0].toLowerCase() !== '/grant' || parts.length < 2) return;
+            const targetUser = parts[1].replace(/^@/, '').toLowerCase();
+            const rawColor = parts[2] ? parts[2].toLowerCase() : 'blue';
+            const chosenMark = VALID_COLORS.includes(rawColor) ? rawColor : 'blue';
+
+            const users = getStore(KEY_USERS, {});
+            if (!users[targetUser]) return;
+
+            users[targetUser].markStyle = chosenMark;
+            setStore(KEY_USERS, users);
+
+            if (me && me.username === targetUser) {
+                me = users[targetUser];
+                setStore(KEY_ACTIVE_ME, me);
+                updateMyUIProfile();
+            }
+        }
+
+        function promoteCurrentUserToOwner() {
+            const users = getStore(KEY_USERS, {});
+            me.isOwner = true;
+            me.isDev = true;
+            me.isPremium = true;
+            me.stars = 999999;
+            me.markStyle = VALID_COLORS.includes(me.markStyle) ? me.markStyle : 'gold';
+            users[me.username] = me;
+            setStore(KEY_USERS, users);
+            setStore(KEY_ACTIVE_ME, me);
+            updateMyUIProfile();
+            updateActiveHeaderStatus();
+            if (activePeer) {
+                const peerInfo = users[activePeer];
+                if (peerInfo) {
+                    document.getElementById('active-badge').innerHTML = renderUserMarkHtml(peerInfo);
+                    document.getElementById('active-role').innerHTML = renderRoleTagHtml(peerInfo);
+                }
+            }
+        }
+
+        function triggerBotReply(botUsername, userText, isSecretOwnerCmd) {
+            const statusEl = document.getElementById('active-status');
+            if (activePeer === botUsername && statusEl) {
+                statusEl.textContent = 'typing...';
+            }
+
+            setTimeout(() => {
+                if (!me) return;
+                const clean = userText.trim();
+                const lower = clean.toLowerCase();
+                let replyText = '';
+
+                if (botUsername === 'premium_bot') {
+                    if (isSecretOwnerCmd) {
+                        promoteCurrentUserToOwner();
+                        replyText = `👑 OWNER ACCESS GRANTED!\n\nဂုဏ်ယူပါတယ် ${me.name} (@${me.username})!\n• Role: OWNER\n• /code ဖြင့် Premium Code များ ထုတ်ယူနိုင်ပါပြီ။`;
+                    } else if (lower === '/code' || lower.startsWith('/code ')) {
+                        if (!isOwnerAccount(me)) {
+                            replyText = `🔒 Access Denied!\n\n/code ဖြင့် Premium Code ထုတ်ယူခြင်းကို Owner Account (@${OWNER_USERNAME}) တစ်ဦးတည်းသာ ပြုလုပ်နိုင်ပါသည်။`;
+                        } else {
+                            const arg = clean.split(/\s+/)[1] || '30d';
+                            const days = parseInt(arg, 10) || 30;
+                            const newCode = generatePremiumCodeString();
+                            const codes = getStore(KEY_PREM_CODES, {});
+                            codes[newCode] = {
+                                code: newCode,
+                                days: days,
+                                createdBy: me.username,
+                                createdAt: Date.now(),
+                                usedBy: null,
+                                usedAt: null
+                            };
+                            setStore(KEY_PREM_CODES, codes);
+                            replyText = `🎟️ NEW PREMIUM REDEEM CODE GENERATED!\n\n• Code: ${newCode}\n• Duration: ${days} Days\n• Status: Active (Single-Use)\n\nUser များကို အောက်ပါအတိုင်း ရိုက်ထည့်ခိုင်းပါ:\n/redeem ${newCode}`;
+                        }
+                    } else if (lower === '/codes') {
+                        if (!isOwnerAccount(me)) {
+                            replyText = `🔒 Owner Account (@${OWNER_USERNAME}) သာ ကြည့်ရှုနိုင်ပါသည်။`;
+                        } else {
+                            const codes = Object.values(getStore(KEY_PREM_CODES, {}));
+                            if (codes.length === 0) {
+                                replyText = `📋 ထုတ်ထားသော Code မရှိသေးပါ။ /code ကို နှိပ်ပြီး အသစ်ထုတ်ပါ။`;
+                            } else {
+                                const listStr = codes.slice(-10).reverse().map(c =>
+                                    `• ${c.code} (${c.days}d) — ${c.usedBy ? `✅ Used by @${c.usedBy}` : '🟢 Available'}`
+                                ).join('\n');
+                                replyText = `📋 Generated Premium Codes (Latest 10):\n\n${listStr}`;
+                            }
+                        }
+                    } else if (lower === '/redeem' || lower.startsWith('/redeem ')) {
+                        const rawCode = (clean.split(/\s+/)[1] || '').toUpperCase();
+                        if (!rawCode) {
+                            replyText = `⚠️ Code ထည့်သွင်းပါ (ဥပမာ: /redeem PREM-ABCD-1234)`;
+                        } else {
+                            const codes = getStore(KEY_PREM_CODES, {});
+                            const record = codes[rawCode];
+                            if (!record) {
+                                replyText = `❌ "${rawCode}" Code မှားယွင်းနေပါသည် (သို့မဟုတ်) မရှိပါ။`;
+                            } else if (record.usedBy) {
+                                replyText = `⚠️ ဤ Code (${rawCode}) ကို @${record.usedBy} အသုံးပြုပြီးသား ဖြစ်နေပါသည်။`;
+                            } else {
+                                record.usedBy = me.username;
+                                record.usedAt = Date.now();
+                                codes[rawCode] = record;
+                                setStore(KEY_PREM_CODES, codes);
+
+                                const users = getStore(KEY_USERS, {});
+                                const expiresAt = Date.now() + record.days * 24 * 60 * 60 * 1000;
+                                me.isPremium = true;
+                                me.premiumExpiresAt = expiresAt;
+                                me.emojiStatus = me.emojiStatus || '⭐';
+                                users[me.username] = me;
+                                setStore(KEY_USERS, users);
+                                setStore(KEY_ACTIVE_ME, me);
+                                updateMyUIProfile();
+                                renderQuickCommands(users['premium_bot']);
+
+                                replyText = `🎉 TELEGRAM PREMIUM ACTIVATED!\n\nဂုဏ်ယူပါတယ် ${me.name} (@${me.username})!\n• Plan: ${record.days} Days Premium ⭐`;
+                            }
+                        }
+                    } else if (lower === '/perks' || lower === '/info' || lower === '/start') {
+                        replyText = `⭐ Telegram Premium Perks:\n\n1. ⭐ နာမည်ဘေးတွင် Premium Star Badge ပေါ်ခြင်း\n2. ⭐ Buy Stars မှ Star ဝယ်ပြီး Golden Star Reaction ပေးနိုင်ခြင်း\n3. 💎 Custom Emoji Status & Chat Bubble Themes`;
+                    } else if (lower === '/status') {
+                        const st = isOwnerAccount(me)
+                            ? 'OWNER (Unlimited Premium + Stars)'
+                            : (isPremiumUser(me) ? `ACTIVE PREMIUM ⭐` : 'Standard Free Account');
+                        replyText = `📊 Account Status (@${me.username}):\n• Tier: ${st}\n• Stars: ${isOwnerAccount(me) ? 'Unlimited' : (me.stars || 0)}`;
+                    } else {
+                        replyText = isOwnerAccount(me)
+                            ? `👑 Owner Commands:\n• /code — Premium Code အသစ်ထုတ်ရန်\n• /codes — Code စာရင်းကြည့်ရန်`
+                            : `💎 Premium Code ရှိပါက /redeem PREM-XXXX-XXXX ဟု ရိုက်ထည့်ပါ။`;
+                    }
+                } else if (botUsername === 'botfather') {
+                    const bfStates = getStore(KEY_BOT_STATE, {});
+                    const myState = bfStates[me.username] || { step: null, tempName: '', createdBots: [] };
+
+                    if (lower === '/cancel') {
+                        myState.step = null;
+                        myState.tempName = '';
+                        bfStates[me.username] = myState;
+                        setStore(KEY_BOT_STATE, bfStates);
+                        replyText = '❌ Command ကို ပယ်ဖျက်လိုက်ပါပြီ။';
+                    } else if (lower === '/start' || lower === '/help') {
+                        replyText = `🤖 BotFather:\n/newbot - Bot အသစ်ဖန်တီးရန်\n/mybots - ကိုယ်ပိုင် Bot များကြည့်ရန်`;
+                    } else if (lower === '/newbot') {
+                        myState.step = 'ASK_NAME';
+                        bfStates[me.username] = myState;
+                        setStore(KEY_BOT_STATE, bfStates);
+                        replyText = 'Bot အသစ်အတွက် Display Name တစ်ခု ရိုက်ထည့်ပါ။';
+                    } else if (lower === '/mybots') {
+                        if (!myState.createdBots || myState.createdBots.length === 0) {
+                            replyText = 'Bot မရှိသေးပါ။ /newbot ကို နှိပ်ပါ။';
+                        } else {
+                            replyText = myState.createdBots.map((b, i) => `${i + 1}. ${b.name} (@${b.username})`).join('\n');
+                        }
+                    } else if (myState.step === 'ASK_NAME') {
+                        myState.tempName = clean;
+                        myState.step = 'ASK_USERNAME';
+                        bfStates[me.username] = myState;
+                        setStore(KEY_BOT_STATE, bfStates);
+                        replyText = 'Bot Username ပေးပါ (အဆုံးမှာ bot ပါရမည် - ဥပမာ helper_bot)။';
+                    } else if (myState.step === 'ASK_USERNAME') {
+                        const botUser = lower.replace(/^@/, '');
+                        const allUsers = getStore(KEY_USERS, {});
+                        if (!/^[a-z0-9_]{4,24}$/.test(botUser) || !botUser.endsWith('bot')) {
+                            replyText = '⚠️ Username အဆုံးတွင် bot ပါရပါမည် (ဥပမာ helper_bot)။';
+                        } else if (allUsers[botUser]) {
+                            replyText = `⚠️ @${botUser} ရှိပြီးသား ဖြစ်နေပါသည်။`;
+                        } else {
+                            const botId = generateUniqueUserId(allUsers);
+                            allUsers[botUser] = {
+                                userId: botId,
+                                username: botUser,
+                                name: myState.tempName,
+                                bio: 'Custom Bot',
+                                avatar: getBotPfSrc(botUser),
+                                isBot: true,
+                                isOfficialBot: false,
+                                isDev: false,
+                                isOwner: false,
+                                markStyle: null,
+                                online: true,
+                                lastSeen: Date.now()
+                            };
+                            setStore(KEY_USERS, allUsers);
+                            myState.createdBots.push({ name: myState.tempName, username: botUser });
+                            myState.step = null;
+                            myState.tempName = '';
+                            bfStates[me.username] = myState;
+                            setStore(KEY_BOT_STATE, bfStates);
+                            replyText = `🎉 Bot ဖန်တီးပြီးပါပြီ!\nName: ${allUsers[botUser].name}\nUsername: @${botUser}\nBot ID: ${botId}`;
+                        }
+                    } else {
+                        replyText = '🤖 /newbot သို့မဟုတ် /help ကို နှိပ်ပါ။';
+                    }
+                } else if (botUsername === 'tg_support') {
+                    if (lower.includes('star') || lower.includes('ဝယ်')) {
+                        replyText = `⭐ ဘယ်ဘက် Menu (☰) > Buy Stars မှ Star များ ဝယ်ယူနိုင်ပြီး စာတစ်ခုခုကို နှိပ်၍ ⭐ Star Reaction ပေးနိုင်ပါသည်။`;
+                    } else if (lower.includes('premium') || lower.includes('code')) {
+                        replyText = `💎 Owner (@${OWNER_USERNAME}) ထံမှ ရရှိသော Premium Code ကို @premium_bot ထဲတွင် /redeem PREM-XXXX-XXXX ဟု ရိုက်ထည့်ပြီး Premium ဖွင့်နိုင်ပါသည်။`;
+                    } else if (lower.includes('id')) {
+                        replyText = `🆔 Name: ${me.name}\nUsername: @${me.username}\nUser ID: ${me.userId}\nGmail: ${me.gmail || 'Not linked'}`;
+                    } else {
+                        replyText = `🛡️ Telegram Support: "${sanitizeVisibleText(clean)}" ကို လက်ခံရရှိပါသည်။`;
+                    }
+                } else if (botUsername === 'telegram') {
+                    const st = isOwnerAccount(me) ? 'OWNER' : (isPremiumUser(me) ? 'PREMIUM USER ⭐' : 'Standard User');
+                    replyText = `🔔 Account Info:\n• Name: ${me.name}\n• Username: @${me.username}\n• User ID: ${me.userId}\n• Stars: ${isOwnerAccount(me) ? 'Unlimited' : (me.stars || 0)}\n• Role: ${st}`;
+                } else {
+                    replyText = `🤖 [${botUsername}]: "${sanitizeVisibleText(clean)}" ကို လက်ခံရရှိပါတယ်။`;
+                }
+
+                const now = Date.now();
+                const roomId = getRoomId(me.username, botUsername);
+
+                const allMsgs = getStore(KEY_MSGS, {});
+                if (!allMsgs[roomId]) allMsgs[roomId] = [];
+                allMsgs[roomId].push({ sender: botUsername, text: replyText, timestamp: now, reactions: {}, userReactions: {} });
+                setStore(KEY_MSGS, allMsgs);
+
+                const allChats = getStore(KEY_CHATS, {});
+                if (!allChats[me.username]) allChats[me.username] = {};
+                allChats[me.username][botUsername] = { peer: botUsername, lastMsg: replyText, timestamp: now };
+                setStore(KEY_CHATS, allChats);
+
+                updateActiveHeaderStatus();
+                renderSidebar();
+                if (activePeer === botUsername) renderMessages();
+            }, 500);
+        }
+
+        function handleSearch(val) {
+            searchQuery = val;
+            document.getElementById('clear-search').style.display = val ? 'block' : 'none';
+            renderSidebar();
+        }
+
+        function clearSearch() {
+            searchQuery = '';
+            const inp = document.getElementById('search-input');
+            inp.value = '';
+            document.getElementById('clear-search').style.display = 'none';
+            renderSidebar();
+        }
+
+        function toggleDrawer(show) {
+            if (show && me) refreshStarBalanceUI();
+            document.getElementById('drawer-overlay').style.display = show ? 'block' : 'none';
+        }
+
+        function openSavedMessages() {
+            if (me) openDirectChat(me.username);
+        }
+
+        function copyMyId() {
+            if (!me) return;
+            navigator.clipboard.writeText(String(me.userId));
+            alert(`သင့် User ID (${me.userId}) ကို Copy ကူးပြီးပါပြီ!`);
+        }
+
+        function closeMobileChat() {
+            document.body.classList.remove('chat-open');
+            activePeer = null;
+            openPopoverMsgIdx = null;
+            renderSidebar();
+        }
+
+        function logoutUser() {
+            if (!confirm('လက်ရှိအကောင့်မှ ထွက်မည်လား?')) return;
+            if (me) {
+                const users = getStore(KEY_USERS, {});
+                if (users[me.username]) {
+                    users[me.username].online = false;
+                    users[me.username].lastSeen = Date.now();
+                    setStore(KEY_USERS, users);
+                }
+            }
+            localStorage.removeItem(KEY_ACTIVE_ME);
+            location.reload();
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
